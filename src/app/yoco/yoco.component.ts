@@ -57,7 +57,6 @@ export class YocoComponent {
        processingMode: environment.yocoProcessingMode
     }
     this.isBusy = true
-    console.log(`yoco data is ${JSON.stringify(yocoData)}`)
     this.orderService.initialiseYocoPayment(yocoData)
     .subscribe(resp => {
       console.log(`yoco response is ${JSON.stringify(resp)}`)
