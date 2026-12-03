@@ -54,7 +54,7 @@ export class YocoComponent {
        metadata : {
         externalId: this.order.id
        },
-       processingMode: "test"
+       processingMode: environment.yocoProcessingMode
     }
     this.isBusy = true
     console.log(`yoco data is ${JSON.stringify(yocoData)}`)
