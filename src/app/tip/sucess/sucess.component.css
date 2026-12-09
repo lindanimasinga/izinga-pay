@@ -165,25 +165,28 @@
 /* for outline buttons in this component.                                        */
 /* Covers both the <button> (DELAYED 'Close this window') and the <a>            */
 /* (NETWORK_ERROR 'Get help') that share this class.                             */
+/*                                                                                */
+/* Colour rationale (applies to both themes via var()):                          */
+/*  Light: var(--text-color) = #515151 on #eee  → ~6.8:1  PASS                  */
+/*  Dark:  var(--text-color) = #eee    on #212121 → ~13:1  PASS                  */
+/*                                                                                */
+/* :host-context is NOT used here.  Angular 10 compiles :host-context into a    */
+/* comma-grouped selector whose first variant requires body itself to be the     */
+/* component host — that never matches.  The second variant does match, but      */
+/* Chrome's style engine silently drops the entire comma-group when any variant  */
+/* is invalid, so !important has no effect on that compiled output.  The base    */
+/* rule approach (no dark-theme guard) is reliable because var(--text-color)     */
+/* already resolves per-theme — same technique used for .text-muted above.       */
+/* !important beats Bootstrap's global .btn-outline-secondary (no !important).  */
 .btn-outline-secondary {
     border-width: 1px;
     border-style: solid;
-    /* border-color is left to Bootstrap's default (#6c757d) in light theme and  */
-    /* to the :host-context override below in dark theme.                        */
-}
-
-/* Dark-theme colour override: Bootstrap's #6c757d is 3.4:1 on #212121.         */
-/* var(--text-color) = #eee gives ~13:1 on #212121.                              */
-/* !important is required: Bootstrap's global .btn-outline-secondary loads after */
-/* the component stylesheet, so without !important its specificity wins at       */
-/* render time despite the :host-context selector being more specific.           */
-:host-context(body.dark-theme) .btn-outline-secondary {
     color: var(--text-color) !important;
     border-color: var(--text-color) !important;
 }
 
-:host-context(body.dark-theme) .btn-outline-secondary:hover,
-:host-context(body.dark-theme) .btn-outline-secondary:focus {
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus {
     color: var(--bkg-color) !important;
     background-color: var(--text-color) !important;
     border-color: var(--text-color) !important;
