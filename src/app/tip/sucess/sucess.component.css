@@ -2,3 +2,66 @@
     border-top: 2px solid var(--btn-bg-color) !important;
     background-color: rgba(161, 113, 49, 0.08);
 }
+
+/* ── CONFIRMING spinner ───────────────────────────────────────────────────── */
+/* Uses the existing brand token --btn-bg-color (#a17131). */
+
+.payment-spinner {
+    color: var(--btn-bg-color);
+    width: 3rem;
+    height: 3rem;
+}
+
+/* ── DELAYED / NETWORK_ERROR icon circles ─────────────────────────────────── */
+/* DELAYED uses the brand gold (--btn-bg-color); NETWORK_ERROR reuses the       */
+/* app's existing red pattern already established in styles.css (.error { color: red }). */
+
+.state-icon-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.state-icon-circle--pending {
+    background-color: rgba(161, 113, 49, 0.1);
+    color: var(--btn-bg-color);
+}
+
+.state-icon-circle--error {
+    background-color: rgba(220, 53, 69, 0.1);
+    color: red;      /* matches app-wide .error { color: red } */
+}
+
+.state-icon {
+    font-size: 36px !important;
+    color: inherit !important;
+}
+
+/* ── DELAYED badge ────────────────────────────────────────────────────────── */
+/* Uses brand gold, consistent with --btn-bg-color throughout the app. */
+
+.state-badge {
+    border-radius: 4px;
+    padding: 6px 16px;
+    display: inline-block;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.state-badge--pending {
+    background-color: rgba(161, 113, 49, 0.08);
+    color: var(--btn-bg-color);
+    border: 1px solid var(--btn-bg-color);
+}
+
+/* ── Shared action buttons (DELAYED / NETWORK_ERROR) ─────────────────────── */
+
+.state-action-btn {
+    width: 100%;
+    max-width: 320px;
+    min-height: 48px;   /* ≥44px touch target per mobile-web-ux checklist */
+}
