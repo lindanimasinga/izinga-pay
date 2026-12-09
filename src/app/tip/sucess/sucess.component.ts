@@ -45,13 +45,4 @@ export class SucessComponent implements OnDestroy {
     }
   }
 
-  getDanceFile() {
-    var random = Math.random() * 3
-    var file = "https://lottie.host/3b2b08ed-2c8f-4296-9a7e-fb39d0e48aa2/9MD0ZD3xpt.json"
-    if (random >= 1) {
-      file = "https://lottie.host/353e9521-51e3-4830-aec9-dd16f10ba7ef/YsB7e7XBAq.json"
-    }
-    return file
-  }
-
 }

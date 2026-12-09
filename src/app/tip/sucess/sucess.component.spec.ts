@@ -9,6 +9,7 @@
  *    run, every ref-present test creates the component INSIDE a fakeAsync body so that
  *    setTimeout is intercepted by Angular's zone patch. The timer is cancelled at the end
  *    of each test with component.ngOnDestroy() + discardPeriodicTasks().
+ *  - Group 3 (Siyabonga hero): template-level checks for the rotating-word hero.
  *
  * NOTE: the window.location.href assignment in the timer callback and in continue() is
  * intentionally not executed in any test — navigating away from the Karma runner page
@@ -28,6 +29,7 @@ import {
 } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 
 import { SucessComponent } from './sucess.component';
@@ -110,9 +112,6 @@ describe('SucessComponent (no ref param)', () => {
     discardPeriodicTasks();
   }));
 
-  it('getDanceFile() should return a lottie.host URL', () => {
-    expect(component.getDanceFile()).toMatch(/^https:\/\/lottie\.host\//);
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -183,3 +182,78 @@ describe('SucessComponent (ref param present)', () => {
   }));
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  Group 3 — Siyabonga rotating-word hero
+// ─────────────────────────────────────────────────────────────────────────────
+describe('SucessComponent (Siyabonga hero)', () => {
+  let component: SucessComponent;
+  let fixture: ComponentFixture<SucessComponent>;
+
+  beforeEach(() => {
+    configureModule('TEST01', null);
+    ({ component, fixture } = createComponent());
+  });
+
+  afterEach(() => {
+    component.ngOnDestroy();
+    TestBed.resetTestingModule();
+  });
+
+  it('renders the .rotating-words container', () => {
+    const container = fixture.debugElement.query(By.css('.rotating-words'));
+    expect(container).not.toBeNull();
+  });
+
+  it('.rotating-words has role="img"', () => {
+    const container: HTMLElement = fixture.debugElement.query(By.css('.rotating-words')).nativeElement;
+    expect(container.getAttribute('role')).toBe('img');
+  });
+
+  it('.rotating-words has the correct aria-label listing all four languages', () => {
+    const container: HTMLElement = fixture.debugElement.query(By.css('.rotating-words')).nativeElement;
+    expect(container.getAttribute('aria-label')).toBe('Siyabonga, Enkosi, Dankie, Thank you');
+  });
+
+  it('renders exactly four word spans inside .rotating-words', () => {
+    const spans = fixture.debugElement.queryAll(By.css('.rotating-words .word'));
+    expect(spans.length).toBe(4);
+  });
+
+  it('each word span has aria-hidden="true"', () => {
+    const spans = fixture.debugElement.queryAll(By.css('.rotating-words .word'));
+    spans.forEach(span => {
+      expect((span.nativeElement as HTMLElement).getAttribute('aria-hidden')).toBe('true');
+    });
+  });
+
+  it('word spans contain the expected language greetings in order', () => {
+    const spans = fixture.debugElement.queryAll(By.css('.rotating-words .word'));
+    const texts = spans.map(s => (s.nativeElement as HTMLElement).textContent.trim());
+    expect(texts).toEqual(['Siyabonga', 'Enkosi', 'Dankie', 'Thank you']);
+  });
+
+  it('renders the subheading with class .subheading-sharp', () => {
+    const sub = fixture.debugElement.query(By.css('.subheading-sharp'));
+    expect(sub).not.toBeNull();
+  });
+
+  it('subheading text contains the expected copy', () => {
+    const sub: HTMLElement = fixture.debugElement.query(By.css('.subheading-sharp')).nativeElement;
+    expect(sub.textContent).toContain('Sharp');
+    expect(sub.textContent).toContain('that means a lot');
+  });
+
+  it('no lottie-player elements are present in the template', () => {
+    const lottiePlayers = fixture.debugElement.queryAll(By.css('lottie-player'));
+    expect(lottiePlayers.length).toBe(0);
+  });
+
+  it('the "Woooh Thank you!!" heading is not present in the template', () => {
+    const html: string = fixture.debugElement.nativeElement.innerHTML;
+    expect(html).not.toContain('Woooh Thank you');
+  });
+
+  it('getDanceFile is not a method on the component', () => {
+    expect((component as any).getDanceFile).toBeUndefined();
+  });
+});

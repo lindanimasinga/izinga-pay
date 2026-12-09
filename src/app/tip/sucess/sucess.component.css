@@ -2,3 +2,67 @@
     border-top: 2px solid var(--btn-bg-color) !important;
     background-color: rgba(161, 113, 49, 0.08);
 }
+
+/* ── Siyabonga rotating-word hero ──────────────────────────────────────────── */
+
+.rotating-words {
+    position: relative;
+    height: 64px;
+    overflow: hidden;
+}
+
+.rotating-words .word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    line-height: 64px;
+    text-align: center;
+    color: var(--btn-bg-color);
+    font-family: Catamaran, sans-serif;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    animation: siyabongaFade 8.8s infinite both;
+}
+
+.rotating-words .word-1 { animation-delay: 0s; }
+.rotating-words .word-2 { animation-delay: 2.2s; }
+.rotating-words .word-3 { animation-delay: 4.4s; }
+.rotating-words .word-4 { animation-delay: 6.6s; }
+
+@keyframes siyabongaFade {
+    0%    { opacity: 0; transform: translateY(6px); }
+    4.5%  { opacity: 1; transform: translateY(0); }
+    20.5% { opacity: 1; transform: translateY(0); }
+    25%   { opacity: 0; transform: translateY(-4px); }
+    100%  { opacity: 0; transform: translateY(-4px); }
+}
+
+.subheading-sharp {
+    font-size: 14px;
+    font-style: italic;
+    font-weight: 400;
+}
+
+/* ── Reduced-motion fallback ───────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .rotating-words {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        gap: 2px;
+        overflow: visible;
+    }
+
+    .rotating-words .word {
+        position: static;
+        opacity: 1;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: normal;
+        animation: none;
+        transform: none;
+    }
+}
