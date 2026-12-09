@@ -4,14 +4,19 @@
  * The component shows four distinct states:
  *   CONFIRMING — spinner shown while polling the backend
  *   CONFIRMED  — payment confirmed; dog Lottie + order summary
- *   DELAYED    — 6 polls exhausted without confirmation
+ *   DELAYED    — full 2-minute polling window exhausted without confirmation
  *   NETWORK_ERROR — HTTP error on any poll
+ *
+ * Two-phase polling strategy:
+ *   FAST phase: 2000 ms initial delay, then 6 × 3000 ms polls (~20 s total)
+ *   SLOW phase: after fast phase, 10 × 10000 ms polls (100 s more)
+ *   DELAYED is only shown once BOTH phases are exhausted (≈ 120 s total).
  *
  * Important test-infrastructure notes:
  *
  * 1. The constructor fires TWO getOrderById calls while timers are managed:
  *    - Call 1: immediate initial fetch (populates order for CONFIRMING context row)
- *    - Calls 2–N: polling calls, started after INITIAL_POLL_DELAY_MS (2000 ms)
+ *    - Calls 2–N: polling calls, started after FAST_POLL_INITIAL_DELAY_MS (2000 ms)
  *    All mocks must therefore yield a valid initial fetch response as their
  *    first call and may then vary subsequent responses.
  *
@@ -28,7 +33,7 @@
  *   AC#1  → 'initial state is CONFIRMING'
  *   AC#2  → 'first poll fires after 2000 ms'
  *   AC#3  → 'transitions to CONFIRMED when shopPaid is true'
- *   AC#4  → 'transitions to DELAYED after 6 unsuccessful polls'
+ *   AC#4  → 'transitions to DELAYED after full polling window'
  *   AC#5  → 'transitions to NETWORK_ERROR on HTTP error', 'tryAgain restarts'
  *   AC#6  → 'initial fetch populates order for CONFIRMING'
  *   AC#8  → 'redirect timer does NOT start on init', 'redirect timer starts on CONFIRMED'
@@ -111,6 +116,30 @@ function createFixture(): ComponentFixture<SucessComponent> {
   const fixture = TestBed.createComponent(SucessComponent);
   fixture.detectChanges();
   return fixture;
+}
+
+/**
+ * Advance fakeAsync clock through the full fast phase:
+ * 2000 ms initial delay + 5 × 3000 ms interval ticks = 17000 ms total.
+ * After this call the component is in the slow phase with CONFIRMING still set.
+ */
+function tickThroughFastPhase(): void {
+  tick(2000);   // fast poll 1
+  tick(3000);   // fast poll 2
+  tick(3000);   // fast poll 3
+  tick(3000);   // fast poll 4
+  tick(3000);   // fast poll 5
+  tick(3000);   // fast poll 6 (last fast — switches to slow-phase interval)
+}
+
+/**
+ * Advance fakeAsync clock through the full slow phase:
+ * 10 × 10000 ms = 100000 ms. DELAYED is set when the last response returns.
+ */
+function tickThroughSlowPhase(): void {
+  for (let i = 0; i < 10; i++) {
+    tick(10000);
+  }
 }
 
 // ── Group 1: Initial state (AC#1, AC#6, AC#8) ─────────────────────────────────
@@ -284,41 +313,52 @@ describe('SucessComponent — CONFIRMED path', () => {
 describe('SucessComponent — DELAYED path', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('transitions to DELAYED after exactly 6 unsuccessful polls (AC#4)', fakeAsync(() => {
+  it('still CONFIRMING after 5 fast polls (not yet DELAYED)', fakeAsync(() => {
     const service = makeService(BASE_ORDER, of(BASE_ORDER));
     configureModule('TEST01', null, service);
     const { componentInstance: c } = createFixture();
     tick(2000);              // poll 1
-    expect(c.paymentState).toBe('CONFIRMING');
     tick(3000);              // poll 2
     tick(3000);              // poll 3
     tick(3000);              // poll 4
     tick(3000);              // poll 5
-    tick(3000);              // poll 6 — last attempt; response triggers DELAYED
+    expect(c.paymentState).toBe('CONFIRMING');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('still CONFIRMING after all 6 fast polls (entering slow phase, not yet DELAYED) (AC#4)', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    // Exhaust fast phase
+    tickThroughFastPhase();
+    // Should still be CONFIRMING — now in slow phase
+    expect(c.paymentState).toBe('CONFIRMING');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('transitions to DELAYED only after full polling window (6 fast + 10 slow polls) (AC#4)', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    // Fast phase
+    tickThroughFastPhase();
+    expect(c.paymentState).toBe('CONFIRMING'); // still polling
+    // Slow phase — DELAYED on the 10th response
+    tickThroughSlowPhase();
     expect(c.paymentState).toBe('DELAYED');
     c.ngOnDestroy();
     discardPeriodicTasks();
   }));
 
-  it('still CONFIRMING after 5 polls (not yet DELAYED)', fakeAsync(() => {
-    const service = makeService(BASE_ORDER, of(BASE_ORDER));
-    configureModule('TEST01', null, service);
-    const { componentInstance: c } = createFixture();
-    tick(2000);              // poll 1
-    tick(3000);              // poll 2
-    tick(3000);              // poll 3
-    tick(3000);              // poll 4
-    tick(3000);              // poll 5
-    expect(c.paymentState).toBe('CONFIRMING');
-    c.ngOnDestroy();
-    discardPeriodicTasks();
-  }));
-
-  it('no redirect timer when DELAYED and ref present', fakeAsync(() => {
+  it('no redirect timer when DELAYED and ref present (AC#4)', fakeAsync(() => {
     const service = makeService(BASE_ORDER, of(BASE_ORDER));
     configureModule('TEST01', TRUSTED_REF, service);
     const { componentInstance: c } = createFixture();
-    tick(2000); tick(3000); tick(3000); tick(3000); tick(3000); tick(3000);
+    tickThroughFastPhase();
+    tickThroughSlowPhase();
     expect(c.paymentState).toBe('DELAYED');
     expect(c['_redirectTimer']).toBeNull();
     c.ngOnDestroy();
@@ -341,7 +381,7 @@ describe('SucessComponent — NETWORK_ERROR path', () => {
     discardPeriodicTasks();
   }));
 
-  it('transitions to NETWORK_ERROR immediately (not after 6 attempts) (AC#5)', fakeAsync(() => {
+  it('transitions to NETWORK_ERROR immediately (not after multiple attempts) (AC#5)', fakeAsync(() => {
     const service = makeService(BASE_ORDER, throwError(new Error('err')));
     configureModule('TEST01', null, service);
     const { componentInstance: c } = createFixture();
@@ -381,13 +421,14 @@ describe('SucessComponent — tryAgain()', () => {
     discardPeriodicTasks();
   }));
 
-  it('tryAgain() resets _pollAttempts to 0 (AC#5)', fakeAsync(() => {
+  it('tryAgain() resets both poll-attempt counters to 0 (AC#5)', fakeAsync(() => {
     const service = makeService(BASE_ORDER, throwError(new Error('err')));
     configureModule('TEST01', null, service);
     const { componentInstance: c } = createFixture();
     tick(2000); // → NETWORK_ERROR
     c.tryAgain();
-    expect(c['_pollAttempts']).toBe(0);
+    expect(c['_fastPollAttempts']).toBe(0);
+    expect(c['_slowPollAttempts']).toBe(0);
     c.ngOnDestroy();
     discardPeriodicTasks();
   }));
@@ -450,12 +491,24 @@ describe('SucessComponent — ngOnDestroy()', () => {
     discardPeriodicTasks();
   }));
 
-  it('ngOnDestroy() clears the poll interval once polling started (AC#11)', fakeAsync(() => {
+  it('ngOnDestroy() clears the fast-phase poll interval (AC#11)', fakeAsync(() => {
     const service = makeService(BASE_ORDER, of(BASE_ORDER));
     configureModule('TEST01', null, service);
     const { componentInstance: c } = createFixture();
-    tick(2000); // first poll fires, interval now running
+    tick(2000); // first poll fires, fast-phase interval now running
     expect(c['_pollInterval']).not.toBeNull();
+    c.ngOnDestroy();
+    expect(c['_pollInterval']).toBeNull();
+    discardPeriodicTasks();
+  }));
+
+  it('ngOnDestroy() clears the slow-phase poll interval (AC#11)', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    // Advance into the slow phase
+    tickThroughFastPhase();
+    expect(c['_pollInterval']).not.toBeNull(); // slow-phase interval now running
     c.ngOnDestroy();
     expect(c['_pollInterval']).toBeNull();
     discardPeriodicTasks();
@@ -492,6 +545,212 @@ describe('SucessComponent — getDanceFile()', () => {
     configureModule('TEST01', null, service);
     const { componentInstance: c } = createFixture();
     expect(c.getDanceFile()).toMatch(/^https:\/\/lottie\.host\//);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+});
+
+// ── Group 9: Two-phase polling behaviour ──────────────────────────────────────
+
+describe('SucessComponent — two-phase polling', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('slow-phase polls fire every 10000 ms (not 3000 ms) after fast phase', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    // Exhaust fast phase: 1 initial + 6 fast polls = 7 total calls
+    tickThroughFastPhase();
+    const countAfterFast = service.getOrderById.calls.count();
+    // No slow poll yet — 9999 ms into the slow interval
+    tick(9999);
+    expect(service.getOrderById.calls.count()).toBe(countAfterFast);
+    // Cross the 10000 ms mark → first slow poll fires
+    tick(1);
+    expect(service.getOrderById.calls.count()).toBe(countAfterFast + 1);
+    // Second slow poll at another 10000 ms
+    tick(10000);
+    expect(service.getOrderById.calls.count()).toBe(countAfterFast + 2);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('total API calls across both phases: 1 initial + 6 fast + 10 slow = 17', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    tickThroughFastPhase();
+    tickThroughSlowPhase();
+    // 1 initial fetch + 6 fast polls + 10 slow polls = 17
+    expect(service.getOrderById).toHaveBeenCalledTimes(17);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('transitions to CONFIRMED during the slow phase', fakeAsync(() => {
+    // Calls: 1=initial, 2-7=fast polls (unpaid), 8=first slow poll (paid)
+    let callIndex = 0;
+    const svc = {
+      getOrderById: jasmine.createSpy('getOrderById').and.callFake(() => {
+        callIndex++;
+        if (callIndex <= 7) return of(BASE_ORDER);
+        return of(PAID_ORDER);
+      })
+    };
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    tickThroughFastPhase();
+    expect(c.paymentState).toBe('CONFIRMING');
+    tick(10000); // first slow poll → CONFIRMED
+    expect(c.paymentState).toBe('CONFIRMED');
+    expect(c['_pollInterval']).toBeNull();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('redirect timer starts when CONFIRMED during slow phase with ref present', fakeAsync(() => {
+    let callIndex = 0;
+    const svc = {
+      getOrderById: jasmine.createSpy('getOrderById').and.callFake(() => {
+        callIndex++;
+        if (callIndex <= 7) return of(BASE_ORDER);
+        return of(PAID_ORDER);
+      })
+    };
+    configureModule('TEST01', TRUSTED_REF, svc);
+    const { componentInstance: c } = createFixture();
+    tickThroughFastPhase();
+    expect(c['_redirectTimer']).toBeNull();
+    tick(10000); // first slow poll → CONFIRMED → redirect timer
+    expect(c.paymentState).toBe('CONFIRMED');
+    expect(c['_redirectTimer']).not.toBeNull();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('NETWORK_ERROR during slow phase is immediate (not deferred to end of window)', fakeAsync(() => {
+    // Calls: 1=initial, 2-7=fast polls (unpaid), 8=first slow poll (error)
+    let callIndex = 0;
+    const svc = {
+      getOrderById: jasmine.createSpy('getOrderById').and.callFake(() => {
+        callIndex++;
+        if (callIndex <= 7) return of(BASE_ORDER);
+        return throwError(new Error('slow phase network error'));
+      })
+    };
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    tickThroughFastPhase();
+    expect(c.paymentState).toBe('CONFIRMING');
+    tick(10000); // first slow poll → NETWORK_ERROR immediately
+    expect(c.paymentState).toBe('NETWORK_ERROR');
+    expect(c['_pollInterval']).toBeNull();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('DELAYED is NOT shown after only 9 slow polls', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    tickThroughFastPhase();
+    for (let i = 0; i < 9; i++) {
+      tick(10000);
+    }
+    // 9 slow polls done — still CONFIRMING, not yet DELAYED
+    expect(c.paymentState).toBe('CONFIRMING');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+});
+
+// ── Group 10: Messenger name interpolation ────────────────────────────────────
+
+describe('SucessComponent — messenger name interpolation', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('messengerName getter returns toAddress from order when present', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    // BASE_ORDER has shippingData.toAddress = 'Sipho'
+    expect(c.messengerName).toBe('Sipho');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('messengerName getter returns "your messenger" fallback when toAddress is empty', fakeAsync(() => {
+    const noNameOrder = { ...BASE_ORDER, shippingData: { fee: 0, toAddress: '' } };
+    const service = makeService(noNameOrder, of(noNameOrder));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    expect(c.messengerName).toBe('your messenger');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('messengerName getter returns "your messenger" fallback when order not yet loaded', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    // Simulate order not yet populated
+    c.order = undefined as any;
+    expect(c.messengerName).toBe('your messenger');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('DELAYED state renders messenger name in body text', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const fixture = createFixture();
+    const c = fixture.componentInstance;
+    // Set state directly — avoids ticking 117 s through the full polling window
+    c.paymentState = 'DELAYED';
+    fixture.detectChanges();
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('Sipho will be notified');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('DELAYED state uses "your messenger" fallback when name absent', fakeAsync(() => {
+    const noNameOrder = { ...BASE_ORDER, shippingData: { fee: 0, toAddress: '' } };
+    const service = makeService(noNameOrder, of(noNameOrder));
+    configureModule('TEST01', null, service);
+    const fixture = createFixture();
+    const c = fixture.componentInstance;
+    c.paymentState = 'DELAYED';
+    fixture.detectChanges();
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('your messenger will be notified');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('NETWORK_ERROR state renders messenger name in body text', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, throwError(new Error('err')));
+    configureModule('TEST01', null, service);
+    const fixture = createFixture();
+    const c = fixture.componentInstance;
+    tick(2000); // → NETWORK_ERROR
+    fixture.detectChanges();
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('Sipho will be notified');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('NETWORK_ERROR state uses "your messenger" fallback when name absent', fakeAsync(() => {
+    const noNameOrder = { ...BASE_ORDER, shippingData: { fee: 0, toAddress: '' } };
+    const service = makeService(noNameOrder, throwError(new Error('err')));
+    configureModule('TEST01', null, service);
+    const fixture = createFixture();
+    const c = fixture.componentInstance;
+    tick(2000); // → NETWORK_ERROR
+    fixture.detectChanges();
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('your messenger will be notified');
     c.ngOnDestroy();
     discardPeriodicTasks();
   }));
