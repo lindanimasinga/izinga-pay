@@ -174,14 +174,17 @@
 
 /* Dark-theme colour override: Bootstrap's #6c757d is 3.4:1 on #212121.         */
 /* var(--text-color) = #eee gives ~13:1 on #212121.                              */
+/* !important is required: Bootstrap's global .btn-outline-secondary loads after */
+/* the component stylesheet, so without !important its specificity wins at       */
+/* render time despite the :host-context selector being more specific.           */
 :host-context(body.dark-theme) .btn-outline-secondary {
-    color: var(--text-color);
-    border-color: var(--text-color);
+    color: var(--text-color) !important;
+    border-color: var(--text-color) !important;
 }
 
 :host-context(body.dark-theme) .btn-outline-secondary:hover,
 :host-context(body.dark-theme) .btn-outline-secondary:focus {
-    color: var(--bkg-color);
-    background-color: var(--text-color);
-    border-color: var(--text-color);
+    color: var(--bkg-color) !important;
+    background-color: var(--text-color) !important;
+    border-color: var(--text-color) !important;
 }
