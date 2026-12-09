@@ -80,13 +80,21 @@
     right: 0;
     line-height: 64px;
     text-align: center;
-    color: var(--text-color);
+    /* Fix 2: true black on light background (not the grey --text-color token). */
+    color: #000;
     font-family: Catamaran, sans-serif;
     font-size: 46px;
     font-weight: 700;
     letter-spacing: -0.02em;
     opacity: 0;
     animation: siyabongaFade 8.8s infinite both;
+}
+
+/* Fix 2: true white on the dark background. */
+/* :host-context is required because view encapsulation prevents the plain         */
+/* body.dark-theme .word selector from piercing the component boundary.             */
+:host-context(body.dark-theme) .rotating-words .word {
+    color: #fff;
 }
 
 .rotating-words .word-1 { animation-delay: 0s; }
@@ -127,5 +135,38 @@
         line-height: normal;
         animation: none;
         transform: none;
+        /* Fix 2 (reduced-motion): carry the light-theme colour explicitly. */
+        color: #000;
     }
+
+    /* Fix 2 (reduced-motion): dark theme override. */
+    :host-context(body.dark-theme) .rotating-words .word {
+        color: #fff;
+    }
+}
+
+/* ── Dark-theme contrast overrides (Fix 3) ──────────────────────────────────── */
+/* Bootstrap 4.5 .text-muted = #6c757d. Against --bkg-color (#212121) that is   */
+/* only 3.4:1 — below the WCAG AA 4.5:1 threshold for normal text.              */
+/* Override with --text-color (#eee on dark) which gives ~13:1.                  */
+/* !important is required because Bootstrap sets .text-muted with !important.    */
+:host-context(body.dark-theme) .text-muted {
+    color: var(--text-color) !important;
+}
+
+/* Bootstrap .btn-outline-secondary uses #6c757d border and text — same 3.4:1   */
+/* failure on the dark background. Remap to --text-color (#eee) so the button   */
+/* reads as a button with a visible border and readable label.                   */
+/* Covers both the <button> (DELAYED 'Close this window') and the <a>            */
+/* (NETWORK_ERROR 'Get help') that share this class.                             */
+:host-context(body.dark-theme) .btn-outline-secondary {
+    color: var(--text-color);
+    border-color: var(--text-color);
+}
+
+:host-context(body.dark-theme) .btn-outline-secondary:hover,
+:host-context(body.dark-theme) .btn-outline-secondary:focus {
+    color: var(--bkg-color);
+    background-color: var(--text-color);
+    border-color: var(--text-color);
 }
