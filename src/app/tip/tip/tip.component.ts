@@ -1,11 +1,13 @@
 import { BuiltinType, BuiltinTypeName } from '@angular/compiler';
 import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Order } from 'src/app/model/order';
 import { ShippingData } from 'src/app/model/shippingData';
 import { StoreProfile } from 'src/app/model/storeProfile';
 import { UserProfile } from 'src/app/model/userProfile';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
+import { StorageService } from 'src/app/service/storage-service.service';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -21,8 +23,14 @@ export class TipComponent {
   tipAmount: number = 0
   tippingStore: StoreProfile
   mobileNumber: string;
+  lookupError: string;
 
-  constructor(private izingaService: IzingaOrderManagementService,  private route: ActivatedRoute, private router: Router) {}
+  constructor(
+    private izingaService: IzingaOrderManagementService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private storage: StorageService
+  ) {}
 
   ngOnInit(): void {
     console.log(`Loading messanger details...`)
@@ -99,14 +107,29 @@ export class TipComponent {
       console.error("No mobile number provided")
       return
     }
+    this.lookupError = null;
     this.izingaService.getCustomerByPhoneNumber(this.mobileNumber)
-      .subscribe(mssg => {
-        if(mssg) {
-          this.messanger = mssg
-        } else {
-          console.error("No messenger found with the provided mobile number")
+      .subscribe({
+        next: (mssg) => {
+          if(mssg) {
+            this.messanger = mssg
+          } else {
+            this.lookupError = "No user found with that mobile number. Please check and try again."
+          }
+        },
+        error: (err: HttpErrorResponse) => {
+          if(err.status === 404) {
+            this.lookupError = "No user found with that mobile number. Please check and try again."
+          } else {
+            // Non-404 (5xx, network failure) — fall back to global error banner
+            this.storage.errorMessage = err.error?.message || "An unexpected error occurred. Please try again."
+          }
         }
       })
+  }
+
+  clearLookupError() {
+    this.lookupError = null;
   }
 }
 

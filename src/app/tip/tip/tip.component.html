@@ -35,7 +35,8 @@
                                         <input class="form-control" aria-describedby="basic-addon1" type="tel"
                                             [(ngModel)]="mobileNumber" name="mobileNumber" #mobileNumberInput="ngModel"
                                             required pattern="^(\+27|0)[6-8][0-9]{8}$"
-                                            placeholder="Enter mobile number">
+                                            placeholder="Enter mobile number"
+                                            (ngModelChange)="clearLookupError()">
                                         <div *ngIf="mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched)"
                                             class="text-danger">
                                             <div *ngIf="mobileNumberInput.errors.required">Mobile number is required.
