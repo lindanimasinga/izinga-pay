@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TipComponent } from './tip.component';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
@@ -146,5 +147,84 @@ describe('TipComponent', () => {
       expect(component.lookupError).toBeNull();
     });
 
+  });
+});
+
+// ── HTTP integration tests (real IzingaOrderManagementService + HttpClientTestingModule) ──
+//
+// These tests reproduce the live defect: a null-body HTTP 404 caused
+// getCustomerByPhoneNumber's catchError to call error.error.message on null,
+// throwing a TypeError that bypassed the component's 404 branch entirely.
+// The fix (removing catchError from that method) is verified here against real
+// HttpTestingController flushed responses — mocked-service tests cannot catch this.
+
+describe('TipComponent — HTTP integration (real service)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+  let httpTesting: HttpTestingController;
+  let storageStub: { errorMessage: string | null };
+
+  const STORE_URL = 'http://localhost/store/adace792-5b97-4708-b1d3-ff8448854b30';
+  const USER_URL  = 'http://localhost/user/0821234567';
+
+  beforeEach(async () => {
+    storageStub = { errorMessage: null };
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule, HttpClientTestingModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        IzingaOrderManagementService,
+        { provide: StorageService, useValue: storageStub },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) },
+            queryParams: of({})
+          }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } }
+      ]
+    }).compileComponents();
+
+    httpTesting = TestBed.inject(HttpTestingController);
+    fixture    = TestBed.createComponent(TipComponent);
+    component  = fixture.componentInstance;
+
+    // Trigger ngOnInit — fires getStoreById
+    fixture.detectChanges();
+    // Drain the initial store request so afterEach verify() stays clean
+    httpTesting.match(STORE_URL).forEach(r => r.flush(null));
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
+  });
+
+  it('should set inline lookupError (not global banner) on a null-body 404', () => {
+    component.mobileNumber = '0821234567';
+    component.lookupMessengerByMobile();
+
+    const req = httpTesting.expectOne(USER_URL);
+    // Flush with a null body — this is the exact shape that caused the
+    // TypeError inside catchError before the fix.
+    req.flush(null, { status: 404, statusText: 'Not Found' });
+
+    expect(component.lookupError).toBe(
+      'No user found with that mobile number. Please check and try again.'
+    );
+    expect(storageStub.errorMessage).toBeNull();
+  });
+
+  it('should set global storage.errorMessage (not inline lookupError) on a null-body 500', () => {
+    component.mobileNumber = '0821234567';
+    component.lookupMessengerByMobile();
+
+    const req = httpTesting.expectOne(USER_URL);
+    req.flush(null, { status: 500, statusText: 'Internal Server Error' });
+
+    expect(component.lookupError).toBeNull();
+    expect(storageStub.errorMessage).toBe('An unexpected error occurred. Please try again.');
   });
 });
