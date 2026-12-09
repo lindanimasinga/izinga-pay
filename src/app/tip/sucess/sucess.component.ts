@@ -233,6 +233,10 @@ export class SucessComponent implements OnDestroy {
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
   ngOnDestroy(): void {
+    // Invalidate the current generation first so any in-flight HTTP response
+    // (e.g. a fast-phase poll that lands after destroy) cannot start the
+    // slow-phase interval on an already-destroyed component instance.
+    this._pollGeneration++;
     this._clearPolling();
     if (this._redirectTimer !== null) {
       clearTimeout(this._redirectTimer);
