@@ -145,20 +145,35 @@
     }
 }
 
-/* ── Dark-theme contrast overrides (Fix 3) ──────────────────────────────────── */
-/* Bootstrap 4.5 .text-muted = #6c757d. Against --bkg-color (#212121) that is   */
-/* only 3.4:1 — below the WCAG AA 4.5:1 threshold for normal text.              */
-/* Override with --text-color (#eee on dark) which gives ~13:1.                  */
+/* ── Contrast overrides for .text-muted (Fix 3) ─────────────────────────────── */
+/* Bootstrap 4.5 .text-muted = #6c757d.                                          */
+/*  Light: #6c757d on #eee  → ~4.0:1  FAIL (need ≥4.5:1 for 14px normal text)  */
+/*  Dark:  #6c757d on #212121 → ~3.4:1  FAIL                                    */
+/* Override with var(--text-color) for both themes, scoped to this component:    */
+/*  Light: #515151 on #eee  → ~6.8:1  PASS                                      */
+/*  Dark:  #eee    on #212121 → ~13:1  PASS                                      */
 /* !important is required because Bootstrap sets .text-muted with !important.    */
-:host-context(body.dark-theme) .text-muted {
+/* Global styles are NOT touched — this rule is view-encapsulated to app-sucess. */
+.text-muted {
     color: var(--text-color) !important;
 }
 
-/* Bootstrap .btn-outline-secondary uses #6c757d border and text — same 3.4:1   */
-/* failure on the dark background. Remap to --text-color (#eee) so the button   */
-/* reads as a button with a visible border and readable label.                   */
+/* ── Outline button border and contrast (Fix 3) ─────────────────────────────── */
+/* Root cause: styles.css global .btn { border: none } zeroes all button borders */
+/* app-wide.  Bootstrap .btn-outline-secondary only sets border-color (never     */
+/* border-width/style), so the global reset always wins.  Restore the border     */
+/* for outline buttons in this component.                                        */
 /* Covers both the <button> (DELAYED 'Close this window') and the <a>            */
 /* (NETWORK_ERROR 'Get help') that share this class.                             */
+.btn-outline-secondary {
+    border-width: 1px;
+    border-style: solid;
+    /* border-color is left to Bootstrap's default (#6c757d) in light theme and  */
+    /* to the :host-context override below in dark theme.                        */
+}
+
+/* Dark-theme colour override: Bootstrap's #6c757d is 3.4:1 on #212121.         */
+/* var(--text-color) = #eee gives ~13:1 on #212121.                              */
 :host-context(body.dark-theme) .btn-outline-secondary {
     color: var(--text-color);
     border-color: var(--text-color);
