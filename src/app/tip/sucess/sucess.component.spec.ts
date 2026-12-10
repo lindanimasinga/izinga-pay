@@ -48,12 +48,13 @@ import {
   discardPeriodicTasks
 } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 
 import { SucessComponent } from './sucess.component';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
+import { StorageService } from 'src/app/service/storage-service.service';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -108,7 +109,8 @@ function configureModule(id: string, ref: string | null, service: any) {
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
     providers: [
       { provide: IzingaOrderManagementService, useValue: service },
-      { provide: ActivatedRoute, useValue: makeRoute(id, ref) }
+      { provide: ActivatedRoute, useValue: makeRoute(id, ref) },
+      { provide: StorageService, useValue: { errorMessage: null } }
     ]
   }).compileComponents();
 }
@@ -1045,6 +1047,219 @@ describe('SucessComponent — Siyabonga hero state isolation (AC#12)', () => {
     expect(fixture.componentInstance.paymentState).toBe('NETWORK_ERROR');
     expect(fixture.debugElement.query(By.css('.rotating-words'))).toBeNull();
     fixture.componentInstance.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+});
+
+// ── Group 13: Fix 5 (self-ref guard) + R4 (_navigate seam) ───────────────────
+//
+// SucessWithFakeLocation overrides currentHref() to return a fixed local URL so
+// _isSelfRef() can be exercised without touching window.location, and overrides
+// _navigate() to capture calls instead of actually navigating away.
+
+@Component({ selector: 'app-sucess-fake-location', template: '' })
+class SucessWithFakeLocation extends SucessComponent {
+  navigateCalls: string[] = [];
+  protected override currentHref(): string {
+    return 'http://localhost:9876/pay/confirm;id=TEST01';
+  }
+  protected override _navigate(url: string): void {
+    this.navigateCalls.push(url);
+  }
+}
+
+function configureModuleWithSubclass(id: string, ref: string | null, service: any) {
+  TestBed.configureTestingModule({
+    declarations: [SucessWithFakeLocation],
+    schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    providers: [
+      { provide: IzingaOrderManagementService, useValue: service },
+      { provide: ActivatedRoute, useValue: makeRoute(id, ref) },
+      { provide: StorageService, useValue: { errorMessage: null } }
+    ]
+  }).compileComponents();
+}
+
+function createSubclassFixture(): ComponentFixture<SucessWithFakeLocation> {
+  const fixture = TestBed.createComponent(SucessWithFakeLocation);
+  fixture.detectChanges();
+  return fixture;
+}
+
+describe('SucessComponent — Fix 5 (self-ref guard) + R4 (_navigate seam)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('absolute self-ref URL → redirectRef stays null (Fix 5)', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    const selfRef = 'http://localhost:9876/pay/confirm;id=TEST01';
+    configureModuleWithSubclass('TEST01', selfRef, service);
+    const { componentInstance: c } = createSubclassFixture();
+    expect(c.redirectRef).toBeNull();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('relative same-path ref → redirectRef stays null (Fix 5)', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModuleWithSubclass('TEST01', '/pay/confirm;id=TEST01', service);
+    const { componentInstance: c } = createSubclassFixture();
+    expect(c.redirectRef).toBeNull();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('cross-origin ref → redirectRef is set normally (Fix 5)', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModuleWithSubclass('TEST01', TRUSTED_REF, service);
+    const { componentInstance: c } = createSubclassFixture();
+    expect(c.redirectRef).toBe(TRUSTED_REF);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('redirect timer calls _navigate after 9000 ms (R4)', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(PAID_ORDER));
+    configureModuleWithSubclass('TEST01', TRUSTED_REF, service);
+    const { componentInstance: c } = createSubclassFixture();
+    tick(2000); // first poll → PAID_ORDER → CONFIRMED → 9000 ms timer starts
+    expect(c.navigateCalls.length).toBe(0);
+    tick(9000); // timer fires → _navigate called
+    expect(c.navigateCalls).toEqual([TRUSTED_REF]);
+    c.ngOnDestroy();
+  }));
+});
+
+// ── Group 14: R1 (profile-fetch error clears storage banner) ─────────────────
+//
+// When getCustomerById fails and the HTTP handler has already written
+// err.error.message to storage.errorMessage, the component must clear it
+// (the profile-fetch error is a silent UX degradation, not a user banner).
+// Only the matching message is cleared; an unrelated banner is left alone.
+
+function configureModuleWithStorage(id: string, ref: string | null, service: any, storageStub: any) {
+  TestBed.configureTestingModule({
+    declarations: [SucessComponent],
+    schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    providers: [
+      { provide: IzingaOrderManagementService, useValue: service },
+      { provide: ActivatedRoute, useValue: makeRoute(id, ref) },
+      { provide: StorageService, useValue: storageStub }
+    ]
+  }).compileComponents();
+}
+
+describe('SucessComponent — R1 (profile-fetch error clears storage banner)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('profile error with matching body msg → clears errorMessage', fakeAsync(() => {
+    const storageStub: any = { errorMessage: 'User not found' };
+    const svc = makeServiceWithProfile(
+      ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID),
+      throwError({ error: { message: 'User not found' } })
+    );
+    configureModuleWithStorage('TEST01', null, svc, storageStub);
+    const { componentInstance: c } = createFixture();
+    // throwError is synchronous → callback ran during component construction
+    expect(storageStub.errorMessage).toBeNull();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('profile error with no body → no crash, errorMessage stays null', fakeAsync(() => {
+    const storageStub: any = { errorMessage: null };
+    const svc = makeServiceWithProfile(
+      ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID),
+      throwError({ error: null })
+    );
+    configureModuleWithStorage('TEST01', null, svc, storageStub);
+    const { componentInstance: c } = createFixture();
+    expect(storageStub.errorMessage).toBeNull();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('pre-existing unrelated banner stays when profile fails with different msg', fakeAsync(() => {
+    const storageStub: any = { errorMessage: 'Different error' };
+    const svc = makeServiceWithProfile(
+      ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID),
+      throwError({ error: { message: 'User not found' } })
+    );
+    configureModuleWithStorage('TEST01', null, svc, storageStub);
+    const { componentInstance: c } = createFixture();
+    expect(storageStub.errorMessage).toBe('Different error');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+});
+
+// ── Group 15: R3 (_toTitleCase all-caps guard) ────────────────────────────────
+//
+// All-caps names (e.g. "THABO MOKOENA") must be lowercased before title-casing
+// so they appear as "Thabo Mokoena" rather than passing through shouting.
+// Mixed-case names ("McKenzie", "DeVilliers") must be preserved as typed.
+
+describe('SucessComponent — R3 (_toTitleCase all-caps guard)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('all-caps full name → title-cased', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    c['_messengerNameFromStorage'] = 'THABO MOKOENA';
+    expect(c.messengerName).toBe('Thabo Mokoena');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('all-caps single word → title-cased', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    c['_messengerNameFromStorage'] = 'SIPHO';
+    expect(c.messengerName).toBe('Sipho');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('mixed-case name → first char only title-cased, rest preserved', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    c['_messengerNameFromStorage'] = 'McKenzie';
+    // "McKenzie" is not all-caps → guard skips; \b\w only matches M at word start
+    expect(c.messengerName).toBe('McKenzie');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('already title-cased name → unchanged', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    c['_messengerNameFromStorage'] = 'Sipho Ndlovu';
+    expect(c.messengerName).toBe('Sipho Ndlovu');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('lowercase name → title-cased', fakeAsync(() => {
+    const service = makeService(BASE_ORDER, of(BASE_ORDER));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    c['_messengerNameFromStorage'] = 'thabo mokoena';
+    expect(c.messengerName).toBe('Thabo Mokoena');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('empty string → falls through to "your messenger" fallback', fakeAsync(() => {
+    const noNameOrder = { ...BASE_ORDER, shippingData: { fee: 0, toAddress: '' } };
+    const service = makeService(noNameOrder, of(noNameOrder));
+    configureModule('TEST01', null, service);
+    const { componentInstance: c } = createFixture();
+    c['_messengerNameFromStorage'] = '';
+    expect(c.messengerName).toBe('your messenger');
+    c.ngOnDestroy();
     discardPeriodicTasks();
   }));
 });

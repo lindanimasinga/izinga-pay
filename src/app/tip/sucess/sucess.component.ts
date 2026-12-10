@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Order } from 'src/app/model/order';
 import { UserProfile } from 'src/app/model/userProfile';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
+import { StorageService } from 'src/app/service/storage-service.service';
 
 export type PaymentState = 'CONFIRMING' | 'CONFIRMED' | 'DELAYED' | 'NETWORK_ERROR';
 
@@ -65,7 +66,7 @@ export class SucessComponent implements OnDestroy {
 
   private _orderId: string;
 
-  constructor(private izingaService: IzingaOrderManagementService, activatedRoute: ActivatedRoute) {
+  constructor(private izingaService: IzingaOrderManagementService, activatedRoute: ActivatedRoute, private storage: StorageService) {
     this._orderId = activatedRoute.snapshot.paramMap.get('id');
 
     // Read messenger name persisted by TipComponent.startYocoPayment() before it
@@ -86,14 +87,23 @@ export class SucessComponent implements OnDestroy {
         if (messengerId) {
           this.izingaService.getCustomerById(messengerId).subscribe({
             next: (profile) => { this._messengerProfile = profile; },
-            error: () => { /* silent — fallback chain: storage → toAddress → 'your messenger' */ }
+            error: (err: any) => {
+              // R1: if the HTTP handler already wrote the error body to storage,
+              // clear it — the failed profile fetch is a silent UX degradation,
+              // not a user-visible error.  Only clear when the message matches
+              // exactly, so an unrelated banner set by another call is never wiped.
+              const bodyMsg: string | null = err?.error?.message ?? null;
+              if (bodyMsg && this.storage.errorMessage === bodyMsg) {
+                this.storage.errorMessage = null;
+              }
+            }
           });
         }
       }
     });
 
     const rawRef = activatedRoute.snapshot.queryParamMap.get('ref');
-    if (rawRef) {
+    if (rawRef && !this._isSelfRef(rawRef)) {
       this.redirectRef = rawRef;
     }
 
@@ -229,7 +239,7 @@ export class SucessComponent implements OnDestroy {
     if (this.redirectRef) {
       this._redirectTimer = setTimeout(() => {
         this._redirectTimer = null;
-        window.location.href = this.redirectRef;
+        this._navigate(this.redirectRef);
       }, this.REDIRECT_DELAY_MS);
     }
   }
@@ -247,14 +257,14 @@ export class SucessComponent implements OnDestroy {
     this._startPolling(0);
   }
 
-  /** Navigate to the callback URL immediately, bypassing the 3 s auto-redirect. */
+  /** Navigate to the callback URL immediately, bypassing the 9 s auto-redirect. */
   continue(): void {
     if (this._redirectTimer !== null) {
       clearTimeout(this._redirectTimer);
       this._redirectTimer = null;
     }
     if (this.redirectRef) {
-      window.location.href = this.redirectRef;
+      this._navigate(this.redirectRef);
     }
   }
 
@@ -305,12 +315,43 @@ export class SucessComponent implements OnDestroy {
     return toAddr ? this._toTitleCase(toAddr) : 'your messenger';
   }
 
+  // ── Navigation seam (R4) ──────────────────────────────────────────────────
+
+  /** Overridable in tests to avoid assigning to window.location.href. */
+  protected _navigate(url: string): void {
+    window.location.href = url;
+  }
+
+  /** Returns the current page href; overridable in tests. */
+  protected currentHref(): string {
+    return location.href;
+  }
+
+  /**
+   * Fix 5: Returns true when `ref` resolves to the same origin+pathname as this
+   * page, preventing the redirect timer from sending the user back to themselves.
+   * Uses URL to handle relative refs and try/catch for malformed input.
+   */
+  private _isSelfRef(ref: string): boolean {
+    try {
+      const base = new URL(this.currentHref());
+      const resolved = new URL(ref, base.href);
+      return resolved.origin === base.origin && resolved.pathname === base.pathname;
+    } catch {
+      return false;
+    }
+  }
+
   /**
    * Converts a name string to title case.
    * "thabo mokoena" → "Thabo Mokoena"
+   * R3: all-caps names (e.g. "THABO MOKOENA") are lowercased first so they
+   * become "Thabo Mokoena" rather than passing through shouting. Mixed-case
+   * names ("McKenzie", "DeVilliers") are left as typed.
    */
   private _toTitleCase(s: string): string {
     if (!s) return s;
-    return s.replace(/\b\w/g, c => c.toUpperCase());
+    const normalised = s === s.toUpperCase() ? s.toLowerCase() : s;
+    return normalised.replace(/\b\w/g, c => c.toUpperCase());
   }
 }
