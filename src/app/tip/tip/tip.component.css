@@ -28,3 +28,14 @@ h2 , h3 {
 .welcome, .welcome h2 {
   color: white;
 }
+
+/* ── Intro block (B9) ──────────────────────────────────────────────────── */
+/* Constrain the hero image + paragraph block to ~560px centred from 576px */
+/* up. Mobile (< 576px) is narrower than 560px so the block fills the      */
+/* available width exactly as before. At ≥576px the block centres and the  */
+/* text no longer stretches to the full container width.                   */
+/* mr-sm-3 on the image div increases the gap from 8px to 16px at ≥576px. */
+.tip-intro-block {
+    max-width: 560px;
+    width: 100%;
+}

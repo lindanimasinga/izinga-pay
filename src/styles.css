@@ -27,10 +27,6 @@
     background-position: center;
 }
 
-input {
-    width: 200px !important;
-}
-
 .page-header {
     color: var(--text-color) !important;
 }
@@ -127,6 +123,17 @@ footer * {
 .footer-header {
     font-size: 16px !important;
     color: var(--footer-text-color);
+}
+
+/* ── Footer link tap targets (mobile-web-ux: ≥44px) ───────────────────── */
+/* Below 768px footer <a> tags get a minimum 44px height so they are       */
+/* comfortably tappable on touch devices without layout changes at desktop. */
+@media (max-width: 767.98px) {
+    footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 }
 
 html, body {
