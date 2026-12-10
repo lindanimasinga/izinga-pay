@@ -1,6 +1,6 @@
-import { BuiltinType, BuiltinTypeName } from '@angular/compiler';
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgModel } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Order } from 'src/app/model/order';
 import { ShippingData } from 'src/app/model/shippingData';
@@ -20,10 +20,14 @@ export class TipComponent {
   messanger: UserProfile
   messangerId: string
   cardId: string
-  tipAmount: number = 0
+  /** null so the number input starts empty rather than showing 0. */
+  tipAmount: number = null
   tippingStore: StoreProfile
   mobileNumber: string;
   lookupError: string;
+
+  /** Reference to the tip-amount ngModel so we can mark it touched on submit. */
+  @ViewChild('tipAmountInput') tipAmountInput: NgModel;
 
   constructor(
     private izingaService: IzingaOrderManagementService,
@@ -57,10 +61,18 @@ export class TipComponent {
       .subscribe(store => this.tippingStore = store)
   }
   
+  /** True when the entered amount is a real number within the allowed range. */
+  get isValidAmount(): boolean {
+    return this.tipAmount >= 10 && this.tipAmount <= 3000;
+  }
+
   startYocoPayment() {
-    
-    if(this.tipAmount < 10 || this.tipAmount > 3000) {
-      return
+    // Guard: null/undefined/NaN all fail the >= check, so only a real number
+    // in [10, 3000] reaches startOrder.  Mark the input touched so the
+    // template's validation message becomes visible on the first submit attempt.
+    if (!this.isValidAmount) {
+      this.tipAmountInput?.control.markAsTouched();
+      return;
     }
 
     console.log(`loading payment screen.. ${this.tipAmount}`)
@@ -91,9 +103,14 @@ export class TipComponent {
       }
     }
     this.izingaService.startOrder(order)
-      .subscribe(order => {
-        console.log("Tipping Order initiated... Redirecting to payment screen")
-        this.router.navigate([''], { queryParams: {"TransactionReference": order.id, "status": "init", "type": "yoco", "callback": window.location.origin} })
+      .subscribe({
+        next: (createdOrder) => {
+          console.log("Tipping Order initiated... Redirecting to payment screen")
+          this.router.navigate([''], { queryParams: {"TransactionReference": createdOrder.id, "status": "init", "type": "yoco", "callback": window.location.origin} })
+        },
+        error: (err: HttpErrorResponse) => {
+          this.storage.errorMessage = err?.error?.message || 'Could not start your order. Please try again.';
+        }
       })
   }
 

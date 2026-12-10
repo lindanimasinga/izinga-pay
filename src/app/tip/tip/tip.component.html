@@ -101,7 +101,7 @@
                             <div *ngIf="messanger" class="row">
                                 <button id="pay-button" (click)="startYocoPayment()"
                                     class="btn btn-lg btn-block btn-primary bg-dark">
-                                    Continue (R{{tipAmount * 1.065 | number : '1.2-2'}})
+                                    Continue<span *ngIf="isValidAmount"> (R{{tipAmount * 1.065 | number : '1.2-2'}})</span>
                                 </button>
                             </div>
                     </div>
