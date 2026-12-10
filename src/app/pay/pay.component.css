@@ -18,3 +18,28 @@
 .welcome {
     color: white;
 }
+
+/* ── Order Summary row colour fixes (Fix 4) ─────────────────────────────── */
+/* bg-light (#f8f9fa) and bg-warning (#ffc107) are opaque Bootstrap tints     */
+/* that do not adapt to dark theme — they produce a bright bar inside a dark  */
+/* card.  Replace both with transparent tints that work in both themes.       */
+
+/* Total row: matches sucess.component.css — gold border-top + 8% gold tint.  */
+.total-row {
+    border-top: 2px solid var(--btn-bg-color) !important;
+    background-color: rgba(161, 113, 49, 0.08) !important;
+}
+
+/* Deposit row: 15% amber tint + amber hairline instead of solid bg-warning.  */
+.deposit-row {
+    background-color: rgba(255, 193, 7, 0.15) !important;
+    border-top: 1px solid rgba(255, 193, 7, 0.4) !important;
+}
+
+/* text-muted contrast fix for dark theme.                                    */
+/* Bootstrap .text-muted = #6c757d; on dark card #2D2D2D ≈ 2.9:1 (FAIL).    */
+/* var(--text-color): light #515151 on white ≈ 7:1 ✓; dark #eee on #2D2D2D  */
+/* ≈ 13:1 ✓.  !important matches Bootstrap's .text-muted specificity.        */
+.text-muted {
+    color: var(--text-color) !important;
+}

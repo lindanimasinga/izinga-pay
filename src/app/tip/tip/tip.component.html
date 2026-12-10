@@ -11,8 +11,12 @@
                 <div class="d-flex justify-content-center">
                     <div class="d-flex justify-content-between tip-intro-block">
                         <div class="mb-3 d-flex justify-content-center mr-2 mr-sm-3 flex-shrink-0">
-                            <img *ngIf="messanger" class="welcome-logo" [src]="messanger.imageUrl">
-                            <img *ngIf="!messanger" class="welcome-logo" src="../../assets/images/ai-2.jpg">
+                            <!-- Fix 6: fallback src via || operator; (error) handler; meaningful alt -->
+                            <img *ngIf="messanger" class="welcome-logo"
+                                 [src]="messanger.imageUrl || '../../assets/images/ai-2.jpg'"
+                                 (error)="onMessengerImageError($event)"
+                                 [alt]="messanger.name">
+                            <img *ngIf="!messanger" class="welcome-logo" src="../../assets/images/ai-2.jpg" alt="">
                         </div>
                         <p *ngIf="!messanger">Send tips or payments directly to waiters and shop staff. Recipients can receive funds instantly in
                             their bank account, mobile wallet, or withdraw from any ATM.</p>
@@ -25,6 +29,8 @@
 
         <div class="row justify-content-center mb-5">
             <div class="col-12 col-sm-8 col-md-6 col-lg-4 mb-4">
+                <!-- Fix 5: inline notice above card when messengerId lookup fails -->
+                <div *ngIf="messengerLookupError" class="text-danger mb-2">{{messengerLookupError}}</div>
                 <div class="card shadow-sm">
                     <div class="card-body">
                         <h4 *ngIf="!messanger" class="card-title">Search By Phone Number</h4>
@@ -32,19 +38,26 @@
                             <!-- Ask for mobile number if messanger is missing -->
                             <div *ngIf="!messanger" class="order-md-2 mb-0">
                                 <div class="mb-0">
-                                    <div class="my-0 mb-2">Enter mobile number to tip:</div>
-                                    <div class="input-group mb-3">
-                                        <input class="form-control" aria-describedby="basic-addon1" type="tel"
-                                            [(ngModel)]="mobileNumber" name="mobileNumber" #mobileNumberInput="ngModel"
-                                            required pattern="^(\+27|0)[6-8][0-9]{8}$"
-                                            placeholder="Enter mobile number"
-                                            (ngModelChange)="clearLookupError()">
+                                    <!-- Fix 1 + Fix 7: validation OUTSIDE input-group; <label for> with matching id -->
+                                    <div class="mb-3">
+                                        <label for="mobile-number-input" class="my-0 mb-2 d-block">Enter mobile number to tip:</label>
+                                        <div class="input-group">
+                                            <!-- Fix 3: keydown.enter → Look Up (guard in onMobileEnter) -->
+                                            <!-- Fix 7: id + autocomplete="tel" -->
+                                            <input class="form-control" id="mobile-number-input"
+                                                aria-describedby="basic-addon1" type="tel"
+                                                autocomplete="tel"
+                                                [(ngModel)]="mobileNumber" name="mobileNumber" #mobileNumberInput="ngModel"
+                                                required pattern="^(\+27|0)[6-8][0-9]{8}$"
+                                                placeholder="Enter mobile number"
+                                                (ngModelChange)="clearLookupError()"
+                                                (keydown.enter)="onMobileEnter(mobileNumberInput)">
+                                        </div>
+                                        <!-- Fix 1: sibling of .input-group, not flex child inside it -->
                                         <div *ngIf="mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched)"
-                                            class="text-danger">
-                                            <div *ngIf="mobileNumberInput.errors.required">Mobile number is required.
-                                            </div>
-                                            <div *ngIf="mobileNumberInput.errors.pattern">Invalid mobile number format.
-                                            </div>
+                                            class="text-danger mt-1">
+                                            <div *ngIf="mobileNumberInput.errors.required">Mobile number is required.</div>
+                                            <div *ngIf="mobileNumberInput.errors.pattern">Invalid mobile number format.</div>
                                         </div>
                                     </div>
                                     <button class="btn btn-lg btn-block btn-primary bg-dark"
@@ -65,14 +78,19 @@
                                     <div class="text-capitalize form-control">{{messanger.description}}</div>
                                 </div>
                                 <div class="mb-3">
-                                    <div class="my-0 mb-2">Enter Tip Amount</div>
+                                    <!-- Fix 7: <label for> with matching id on amount input -->
+                                    <label for="tip-amount-input" class="my-0 mb-2 d-block">Enter Tip Amount</label>
                                     <div class="input-group">
                                         <div class="input-group-prepend">
                                             <span class="input-group-text" id="basic-addon1">ZAR</span>
                                         </div>
-                                        <input class="form-control" aria-describedby="basic-addon1" type="number"
+                                        <!-- Fix 3: Enter → Continue (same guard as button) -->
+                                        <!-- Fix 7: id + inputmode="decimal" -->
+                                        <input class="form-control" id="tip-amount-input" aria-describedby="basic-addon1" type="number"
+                                            inputmode="decimal"
                                             [(ngModel)]="tipAmount" name="tipAmount" #tipAmountInput="ngModel"
-                                            required min="10" max="3000">
+                                            required min="10" max="3000"
+                                            (keydown.enter)="startYocoPayment()">
                                     </div>
                                     <div *ngIf="tipAmountInput.invalid && (tipAmountInput.dirty || tipAmountInput.touched)"
                                         class="text-danger mt-1">

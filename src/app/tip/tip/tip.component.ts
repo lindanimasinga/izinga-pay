@@ -20,6 +20,8 @@ export class TipComponent {
   messanger: UserProfile
   messangerId: string
   cardId: string
+  /** Set when a messengerId / linkCode lookup fails; shown above the search card. */
+  messengerLookupError: string;
   /** null so the number input starts empty rather than showing 0. */
   tipAmount: number = null
   tippingStore: StoreProfile
@@ -46,11 +48,16 @@ export class TipComponent {
         this.getCustomer(this.messangerId)
       } else if (this.cardId) {
         this.izingaService.getLinkedUserToCard(this.cardId)
-        .subscribe(mssg => {
-            if(mssg) {
-              this.messangerId = mssg.userId 
-              this.getCustomer(mssg.userId)
-            } else window.location.href = 'https://onboard.izinga.co.za'
+        .subscribe({
+            next: (mssg) => {
+              if(mssg) {
+                this.messangerId = mssg.userId;
+                this.getCustomer(mssg.userId);
+              } else window.location.href = 'https://onboard.izinga.co.za'
+            },
+            error: () => {
+              this.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+            }
         })
       } else {
         console.error("No user Id or cardId provided")
@@ -116,7 +123,25 @@ export class TipComponent {
 
   getCustomer(messangerId: string) {
     this.izingaService.getCustomerById(messangerId)
-          .subscribe(mssg => this.messanger = mssg)
+        .subscribe({
+          next: (mssg) => this.messanger = mssg,
+          error: () => {
+            this.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+          }
+        });
+  }
+
+  /** Fix 3: Enter on the phone field — marks touched, triggers lookup only when valid. */
+  onMobileEnter(input: NgModel) {
+    input.control.markAsTouched();
+    if (input.valid) {
+      this.lookupMessengerByMobile();
+    }
+  }
+
+  /** Fix 6: Image (error) handler — replace broken messenger photo with the default avatar. */
+  onMessengerImageError(event: Event) {
+    (event.target as HTMLImageElement).src = 'assets/images/ai-2.jpg';
   }
 
   lookupMessengerByMobile() {

@@ -1,7 +1,8 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -238,6 +239,310 @@ describe('TipComponent', () => {
       expect(component.lookupError).toBeNull();
     });
 
+  });
+});
+
+// ── Template tests (real template, fixes 1 / 3 / 5 / 6) ─────────────────────────────────
+//
+// These tests render the real component template in a TestBed-compiled fixture.
+// NO_ERRORS_SCHEMA suppresses child-component errors; FormsModule drives ngModel.
+
+describe('TipComponent — template: Fix 1 (validation outside input-group)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+  let izingaServiceSpy: jasmine.SpyObj<IzingaOrderManagementService>;
+
+  beforeEach(async () => {
+    izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    izingaServiceSpy.getStoreById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: izingaServiceSpy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('phone validation message is a sibling of .input-group, not inside it', fakeAsync(() => {
+    const inputEl = fixture.debugElement.query(By.css('[name="mobileNumber"]'));
+    // Trigger an invalid value and touch state so the *ngIf validation block renders
+    inputEl.nativeElement.value = '123';
+    inputEl.nativeElement.dispatchEvent(new Event('input'));
+    inputEl.nativeElement.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const inputGroup = fixture.debugElement.query(By.css('.input-group'));
+    expect(inputGroup).not.toBeNull('input-group must exist');
+
+    // Validation must NOT appear inside the flex container
+    const errorInGroup = inputGroup.nativeElement.querySelector('.text-danger');
+    expect(errorInGroup).toBeNull('validation must NOT be inside .input-group');
+
+    // Validation must follow immediately after the input-group as a sibling
+    const siblingError = inputGroup.nativeElement.nextElementSibling as HTMLElement;
+    expect(siblingError).not.toBeNull('a sibling element must follow .input-group');
+    expect(siblingError.classList.contains('text-danger')).toBeTrue();
+  }));
+});
+
+describe('TipComponent — template: Fix 3 (Enter key)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+  let izingaServiceSpy: jasmine.SpyObj<IzingaOrderManagementService>;
+
+  beforeEach(async () => {
+    izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    izingaServiceSpy.getStoreById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of({ id: 'u1', name: 'Jane' } as any));
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: izingaServiceSpy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('Enter on a valid phone number triggers lookupMessengerByMobile()', fakeAsync(() => {
+    const inputEl = fixture.debugElement.query(By.css('[name="mobileNumber"]'));
+    inputEl.nativeElement.value = '0821234567';
+    inputEl.nativeElement.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    inputEl.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    tick();
+
+    expect(izingaServiceSpy.getCustomerByPhoneNumber).toHaveBeenCalled();
+  }));
+
+  it('Enter on an invalid phone number does NOT trigger lookup', fakeAsync(() => {
+    const inputEl = fixture.debugElement.query(By.css('[name="mobileNumber"]'));
+    inputEl.nativeElement.value = '123';
+    inputEl.nativeElement.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    tick();
+
+    inputEl.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    tick();
+
+    expect(izingaServiceSpy.getCustomerByPhoneNumber).not.toHaveBeenCalled();
+  }));
+
+  it('Enter on the amount field with a valid amount calls startOrder (same guard as Continue button)', fakeAsync(() => {
+    izingaServiceSpy.startOrder.and.returnValue(of({ id: 'order-1' } as any));
+    component.tippingStore = {
+      id: 'store-1', name: 'Store', stockList: [{ name: 'Tip', images: ['img.jpg'] }]
+    } as any;
+    component.messanger = { id: 'mess-1', name: 'Jane', imageUrl: null } as any;
+    component.tipAmount = 50;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const amountInput = fixture.debugElement.query(By.css('[name="tipAmount"]'));
+    expect(amountInput).not.toBeNull('amount input must render when messanger is set');
+
+    amountInput.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    tick();
+
+    expect(izingaServiceSpy.startOrder).toHaveBeenCalled();
+  }));
+
+  it('Enter on the amount field with an invalid amount does NOT call startOrder', fakeAsync(() => {
+    component.messanger = { id: 'mess-1', name: 'Jane', imageUrl: null } as any;
+    component.tipAmount = null;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const amountInput = fixture.debugElement.query(By.css('[name="tipAmount"]'));
+    amountInput.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    tick();
+
+    expect(izingaServiceSpy.startOrder).not.toHaveBeenCalled();
+  }));
+});
+
+describe('TipComponent — template: Fix 5 (messengerLookupError)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+  let izingaServiceSpy: jasmine.SpyObj<IzingaOrderManagementService>;
+
+  beforeEach(async () => {
+    izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    izingaServiceSpy.getStoreById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: izingaServiceSpy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('sets messengerLookupError when getCustomerById fails', () => {
+    izingaServiceSpy.getCustomerById.and.returnValue(
+      throwError(new HttpErrorResponse({ status: 404 }))
+    );
+    component.getCustomer('unknown-id');
+    expect(component.messengerLookupError).toBe(
+      "We couldn't find that messenger. Search by phone number instead."
+    );
+  });
+
+  it('shows messengerLookupError in the DOM above the card', fakeAsync(() => {
+    component.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const errorDiv = fixture.debugElement.query(By.css('.text-danger'));
+    expect(errorDiv).not.toBeNull('error div should render when messengerLookupError is set');
+    expect(errorDiv.nativeElement.textContent).toContain("We couldn't find that messenger");
+
+    // The error div must appear BEFORE the .card in the DOM
+    const errorEl = errorDiv.nativeElement as HTMLElement;
+    const cardEl = fixture.debugElement.query(By.css('.card')).nativeElement as HTMLElement;
+    const position = errorEl.compareDocumentPosition(cardEl);
+    // DOCUMENT_POSITION_FOLLOWING = 4 — card comes after the error
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+  }));
+
+  it('does not throw when getCustomerById errors', () => {
+    izingaServiceSpy.getCustomerById.and.returnValue(
+      throwError(new HttpErrorResponse({ status: 500 }))
+    );
+    expect(() => component.getCustomer('any-id')).not.toThrow();
+  });
+});
+
+describe('TipComponent — template: Fix 6 (messenger image fallback)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('messenger image uses default src when imageUrl is null', fakeAsync(() => {
+    component.messanger = { id: '1', name: 'Test User', imageUrl: null } as any;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const img = fixture.debugElement.query(By.css('img.welcome-logo'));
+    expect(img.nativeElement.src).toMatch(/ai-2\.jpg/);
+  }));
+
+  it('messenger image uses default src when imageUrl is empty string', fakeAsync(() => {
+    component.messanger = { id: '1', name: 'Test User', imageUrl: '' } as any;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const img = fixture.debugElement.query(By.css('img.welcome-logo'));
+    expect(img.nativeElement.src).toMatch(/ai-2\.jpg/);
+  }));
+
+  it('messenger image uses provided imageUrl when present', fakeAsync(() => {
+    component.messanger = { id: '1', name: 'Test', imageUrl: 'https://example.com/photo.jpg' } as any;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const img = fixture.debugElement.query(By.css('img.welcome-logo'));
+    expect(img.nativeElement.src).toBe('https://example.com/photo.jpg');
+  }));
+
+  it('onMessengerImageError replaces img src with the default avatar', () => {
+    const imgEl = document.createElement('img');
+    const event = { target: imgEl } as unknown as Event;
+    component.onMessengerImageError(event);
+    expect(imgEl.src).toMatch(/ai-2\.jpg/);
   });
 });
 
