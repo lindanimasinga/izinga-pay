@@ -1,6 +1,7 @@
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Order } from 'src/app/model/order';
+import { UserProfile } from 'src/app/model/userProfile';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
 
 export type PaymentState = 'CONFIRMING' | 'CONFIRMED' | 'DELAYED' | 'NETWORK_ERROR';
@@ -29,6 +30,15 @@ export class SucessComponent implements OnDestroy {
   redirectRef: string | null = null;
   paymentState: PaymentState = 'CONFIRMING';
 
+  /** Messenger profile fetched after the initial order load. */
+  private _messengerProfile: UserProfile | null = null;
+  /**
+   * Messenger name read from sessionStorage — written by TipComponent before
+   * it redirects here.  Used as a fast fallback when the profile fetch has not
+   * yet resolved or failed.
+   */
+  private _messengerNameFromStorage: string | null = null;
+
   private _redirectTimer: ReturnType<typeof setTimeout> | null = null;
   private _initialPollTimer: ReturnType<typeof setTimeout> | null = null;
   private _pollInterval: ReturnType<typeof setInterval> | null = null;
@@ -50,10 +60,28 @@ export class SucessComponent implements OnDestroy {
   constructor(private izingaService: IzingaOrderManagementService, activatedRoute: ActivatedRoute) {
     this._orderId = activatedRoute.snapshot.paramMap.get('id');
 
+    // Read messenger name persisted by TipComponent.startYocoPayment() before it
+    // redirected here.  Wrapped in try/catch: private-mode browsers can throw.
+    try {
+      this._messengerNameFromStorage = sessionStorage.getItem(`messenger-${this._orderId}`);
+    } catch (_) { /* storage unavailable — messengerName falls back gracefully */ }
+
     // Initial fetch: populates order data for the CONFIRMING context row.
     // The polling calls below will also refresh this.order.
     this.izingaService.getOrderById(this._orderId).subscribe({
-      next: (order) => { this.order = order; }
+      next: (order) => {
+        this.order = order;
+        // Fetch messenger profile for a personalised name in the DELAYED /
+        // NETWORK_ERROR states.  Failure is silently swallowed — the fallback
+        // chain in messengerName handles all missing-name cases.
+        const messengerId = order?.shippingData?.messengerId;
+        if (messengerId) {
+          this.izingaService.getCustomerById(messengerId).subscribe({
+            next: (profile) => { this._messengerProfile = profile; },
+            error: () => { /* silent — fallback chain: storage → toAddress → 'your messenger' */ }
+          });
+        }
+      }
     });
 
     const rawRef = activatedRoute.snapshot.queryParamMap.get('ref');
@@ -244,11 +272,37 @@ export class SucessComponent implements OnDestroy {
   // ── Template helpers ───────────────────────────────────────────────────────
 
   /**
-   * Returns the messenger's display name sourced from the order, falling back
-   * to the generic "your messenger" when the name is unavailable (order not yet
-   * loaded, or the toAddress field is empty/undefined).
+   * Returns the messenger's display name, title-cased.
+   *
+   * Fallback chain (first truthy value wins):
+   *   1. Fetched UserProfile.name  — most accurate, available after the profile
+   *      fetch resolves post initial order load.
+   *   2. sessionStorage name       — written by TipComponent before redirect;
+   *      available immediately on load.
+   *   3. order.shippingData.toAddress — set from messanger.name when the tip
+   *      order was created.
+   *   4. 'your messenger'          — safe generic fallback.
+   *
+   * Failed profile fetch: no banner, no state change — this getter simply
+   * uses the next level in the chain.
    */
   get messengerName(): string {
-    return this.order?.shippingData?.toAddress || 'your messenger';
+    if (this._messengerProfile?.name) {
+      return this._toTitleCase(this._messengerProfile.name);
+    }
+    if (this._messengerNameFromStorage) {
+      return this._toTitleCase(this._messengerNameFromStorage);
+    }
+    const toAddr = this.order?.shippingData?.toAddress;
+    return toAddr ? this._toTitleCase(toAddr) : 'your messenger';
+  }
+
+  /**
+   * Converts a name string to title case.
+   * "thabo mokoena" → "Thabo Mokoena"
+   */
+  private _toTitleCase(s: string): string {
+    if (!s) return s;
+    return s.replace(/\b\w/g, c => c.toUpperCase());
   }
 }

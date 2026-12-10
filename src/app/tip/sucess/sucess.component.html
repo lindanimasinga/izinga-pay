@@ -17,7 +17,7 @@
 
         <!-- Amount / messenger context row — uses data from the initial fetch -->
         <p *ngIf="order" class="text-center mb-2">
-            Tip of {{order.tip | currency:'R':'symbol':'1.0-0'}} to {{order.shippingData?.toAddress}} &middot; sent via Yoco
+            Tip of {{order.tip | currency:'R':'symbol':'1.0-0'}} to {{messengerName}} &middot; sent via Yoco
         </p>
 
         <small *ngIf="order" class="text-muted">Ref: {{order.id}}</small>

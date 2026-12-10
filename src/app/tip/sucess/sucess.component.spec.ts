@@ -879,6 +879,133 @@ describe('SucessComponent — messenger name interpolation', () => {
   }));
 });
 
+// ── Group 12: Messenger name — profile fetch + fallback chain ─────────────────
+//
+// Tests for the getCustomerById profile fetch added to the initial order load.
+// These use a richer makeServiceWithProfile helper that exposes getCustomerById
+// alongside getOrderById.
+
+function makeServiceWithProfile(firstResponse: any, pollResponse: any, profileResponse: any) {
+  let callCount = 0;
+  return {
+    getOrderById: jasmine.createSpy('getOrderById').and.callFake(() => {
+      callCount++;
+      return callCount === 1 ? of(firstResponse) : pollResponse;
+    }),
+    getCustomerById: jasmine.createSpy('getCustomerById').and.returnValue(profileResponse)
+  };
+}
+
+/** Order with a messengerId so the profile fetch is triggered. */
+const ORDER_WITH_MESSENGER_ID: any = {
+  ...BASE_ORDER,
+  shippingData: { fee: 0, toAddress: 'sipho', messengerId: 'mess-001' }
+};
+
+describe('SucessComponent — messenger name profile fetch', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('profile fetched → messengerName uses profile.name (title-cased)', fakeAsync(() => {
+    const profile: Partial<any> = { id: 'mess-001', name: 'sipho ndlovu' };
+    const svc = makeServiceWithProfile(ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID), of(profile));
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    // of() resolves synchronously — profile is available immediately
+    expect(c.messengerName).toBe('Sipho Ndlovu');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('profile fetch 404 → messengerName falls back to sessionStorage name (title-cased)', fakeAsync(() => {
+    const svc = makeServiceWithProfile(
+      ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID),
+      throwError(new Error('404'))
+    );
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    // Inject a storage name as if TipComponent had written it
+    c['_messengerNameFromStorage'] = 'sipho from storage';
+    expect(c.messengerName).toBe('Sipho From Storage');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('profile fetch error → no paymentState change, polling continues normally', fakeAsync(() => {
+    const svc = makeServiceWithProfile(
+      ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID),
+      throwError(new Error('network'))
+    );
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    // paymentState must remain CONFIRMING — profile error must not interfere
+    expect(c.paymentState).toBe('CONFIRMING');
+    // Advance to first poll — still no state change from profile error
+    tick(2000);
+    expect(c.paymentState).toBe('CONFIRMING');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('no profile fetch when messengerId is absent', fakeAsync(() => {
+    // BASE_ORDER has no messengerId
+    const svc = makeServiceWithProfile(BASE_ORDER, of(BASE_ORDER), of(null));
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    expect(svc.getCustomerById).not.toHaveBeenCalled();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('sessionStorage name → messengerName title-cased when no profile', fakeAsync(() => {
+    // No messengerId, so no profile fetch
+    const svc = makeServiceWithProfile(BASE_ORDER, of(BASE_ORDER), of(null));
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    c['_messengerNameFromStorage'] = 'thabo mokoena';
+    expect(c.messengerName).toBe('Thabo Mokoena');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('toAddress → messengerName title-cased when neither profile nor storage name', fakeAsync(() => {
+    const lowerOrder = { ...BASE_ORDER, shippingData: { fee: 0, toAddress: 'sipho' } };
+    const svc = makeServiceWithProfile(lowerOrder, of(lowerOrder), of(null));
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    // No profile fetch (no messengerId), no storage name → falls through to toAddress
+    expect(c.messengerName).toBe('Sipho');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('"your messenger" fallback when all three sources are absent', fakeAsync(() => {
+    const noNameOrder = {
+      ...BASE_ORDER, shippingData: { fee: 0, toAddress: '' }
+    };
+    const svc = makeServiceWithProfile(noNameOrder, of(noNameOrder), of(null));
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    expect(c.messengerName).toBe('your messenger');
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('CONFIRMING context row uses messengerName (not raw toAddress)', fakeAsync(() => {
+    const profile: Partial<any> = { id: 'mess-001', name: 'nandi mkhize' };
+    const svc = makeServiceWithProfile(ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID), of(profile));
+    configureModule('TEST01', null, svc);
+    const fixture = createFixture();
+    const c = fixture.componentInstance;
+    fixture.detectChanges();
+    const text: string = fixture.nativeElement.textContent;
+    // The CONFIRMING context row must use the fetched + title-cased name
+    expect(text).toContain('Nandi Mkhize');
+    expect(text).not.toContain('sipho'); // raw lower-case toAddress must NOT appear
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+});
+
 // ── Group 11: Siyabonga hero state isolation (AC#12) ──────────────────────────
 // The rotating-words hero must be absent during CONFIRMING, DELAYED and
 // NETWORK_ERROR — it is exclusive to the CONFIRMED state.
