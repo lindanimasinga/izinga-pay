@@ -546,6 +546,139 @@ describe('TipComponent — template: Fix 6 (messenger image fallback)', () => {
   });
 });
 
+// ── Template tests: Fix A (unlinked / not-found card) ───────────────────────
+//
+// getLinkedUserToCard null body → cardUnlinked = true; no window.location.href
+// getLinkedUserToCard 404/410 → cardUnlinked = true
+// getLinkedUserToCard linked card → loads normally (no notice)
+
+describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+  let izingaServiceSpy: jasmine.SpyObj<IzingaOrderManagementService>;
+
+  function buildModule(linkCodeResponse: any) {
+    return TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: izingaServiceSpy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParams: of({ linkCode: 'QR-001' }),
+            snapshot: {
+              paramMap: convertToParamMap({}),
+              queryParamMap: convertToParamMap({ linkCode: 'QR-001' })
+            }
+          }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+  }
+
+  beforeEach(() => {
+    izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    izingaServiceSpy.getStoreById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+  });
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('null body response → cardUnlinked = true (card unlinked, no driver-site redirect)', async () => {
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
+    await buildModule(null);
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    // cardUnlinked must be set — the old window.location.href redirect is gone
+    expect(component.cardUnlinked).toBeTrue();
+    // messangerId and messanger must NOT be populated
+    expect(component.messangerId).toBeFalsy();
+    expect(component.messanger).toBeFalsy();
+  });
+
+  it('null body response → shows unlinked card notice in DOM', fakeAsync(async () => {
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
+    await buildModule(null);
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const notice = fixture.debugElement.query(By.css('.text-danger'));
+    expect(notice).not.toBeNull('unlinked notice must render');
+    expect(notice.nativeElement.textContent).toContain("This card isn't linked to anyone yet");
+
+    const link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
+    expect(link).not.toBeNull('secondary link to onboard.izinga.co.za must be present');
+    expect(link.nativeElement.getAttribute('target')).toBe('_blank');
+    expect(link.nativeElement.getAttribute('rel')).toContain('noopener');
+  }));
+
+  it('404 error response → cardUnlinked = true (not messengerLookupError)', fakeAsync(async () => {
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(
+      throwError(new HttpErrorResponse({ status: 404 }))
+    );
+    await buildModule(null);
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    tick();
+
+    expect(component.cardUnlinked).toBeTrue();
+    expect(component.messengerLookupError).toBeFalsy();
+  }));
+
+  it('410 error response → cardUnlinked = true', fakeAsync(async () => {
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(
+      throwError(new HttpErrorResponse({ status: 410 }))
+    );
+    await buildModule(null);
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    tick();
+
+    expect(component.cardUnlinked).toBeTrue();
+  }));
+
+  it('other error response → messengerLookupError set, cardUnlinked stays false', fakeAsync(async () => {
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(
+      throwError(new HttpErrorResponse({ status: 500 }))
+    );
+    await buildModule(null);
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    tick();
+
+    expect(component.cardUnlinked).toBeFalse();
+    expect(component.messengerLookupError).toContain("couldn't find that messenger");
+  }));
+
+  it('linked card response → cardUnlinked stays false and loads normally', fakeAsync(async () => {
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(of({ userId: 'user-1' } as any));
+    izingaServiceSpy.getCustomerById.and.returnValue(of({ id: 'user-1', name: 'Jane' } as any));
+    await buildModule(null);
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    tick();
+
+    expect(component.cardUnlinked).toBeFalse();
+    expect(component.messangerId).toBe('user-1');
+  }));
+});
+
 // ── HTTP integration tests (real IzingaOrderManagementService + HttpClientTestingModule) ──
 //
 // These tests reproduce the live defect: a null-body HTTP 404 caused

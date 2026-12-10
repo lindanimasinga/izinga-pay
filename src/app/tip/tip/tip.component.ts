@@ -22,6 +22,8 @@ export class TipComponent {
   cardId: string
   /** Set when a messengerId / linkCode lookup fails; shown above the search card. */
   messengerLookupError: string;
+  /** True when the linkCode resolves to a card that exists but is not yet linked to anyone. */
+  cardUnlinked = false;
   /** null so the number input starts empty rather than showing 0. */
   tipAmount: number = null
   tippingStore: StoreProfile
@@ -53,10 +55,22 @@ export class TipComponent {
               if(mssg) {
                 this.messangerId = mssg.userId;
                 this.getCustomer(mssg.userId);
-              } else window.location.href = 'https://onboard.izinga.co.za'
+              } else {
+                // Card exists in the system but has no linked user yet.
+                // Do NOT redirect to onboard.izinga.co.za — that is a driver sign-up
+                // site, not a tipping customer destination.  Show an inline notice
+                // instead so the customer can search by phone number.
+                this.cardUnlinked = true;
+              }
             },
-            error: () => {
-              this.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+            error: (err: any) => {
+              const status = err?.status;
+              if (status === 404 || status === 410) {
+                // Card not found — treat as unlinked
+                this.cardUnlinked = true;
+              } else {
+                this.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+              }
             }
         })
       } else {
