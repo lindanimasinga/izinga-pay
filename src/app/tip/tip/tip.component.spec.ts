@@ -449,22 +449,21 @@ describe('TipComponent — template: Fix 5 (messengerLookupError)', () => {
     );
   });
 
-  it('shows messengerLookupError in the DOM above the card', fakeAsync(() => {
+  it('shows messengerLookupError inside the card body (Fix 1 — moved in-card)', fakeAsync(() => {
     component.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
     fixture.detectChanges();
     tick();
     fixture.detectChanges();
 
-    const errorDiv = fixture.debugElement.query(By.css('.text-danger'));
-    expect(errorDiv).not.toBeNull('error div should render when messengerLookupError is set');
-    expect(errorDiv.nativeElement.textContent).toContain("We couldn't find that messenger");
+    // After Fix 1 the error div has no .text-danger class — find it by text content
+    const cardBody = fixture.debugElement.query(By.css('.card-body'));
+    expect(cardBody).not.toBeNull('.card-body must exist');
+    const errorEl = Array.from(cardBody.nativeElement.querySelectorAll('div'))
+      .find((el: Element) => (el as HTMLElement).textContent.includes("We couldn't find that messenger")) as HTMLElement | undefined;
+    expect(errorEl).not.toBeUndefined('error text must render when messengerLookupError is set');
 
-    // The error div must appear BEFORE the .card in the DOM
-    const errorEl = errorDiv.nativeElement as HTMLElement;
-    const cardEl = fixture.debugElement.query(By.css('.card')).nativeElement as HTMLElement;
-    const position = errorEl.compareDocumentPosition(cardEl);
-    // DOCUMENT_POSITION_FOLLOWING = 4 — card comes after the error
-    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+    // The error div must be INSIDE .card-body (not above the card)
+    expect(cardBody.nativeElement.contains(errorEl)).toBeTrue();
   }));
 
   it('does not throw when getCustomerById errors', () => {
@@ -605,7 +604,7 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
     expect(component.messanger).toBeFalsy();
   });
 
-  it('null body response → shows unlinked card notice in DOM', fakeAsync(async () => {
+  it('null body response → shows unlinked card notice inside .card-body (R7)', fakeAsync(async () => {
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
     await buildModule(null);
     fixture = TestBed.createComponent(TipComponent);
@@ -614,17 +613,23 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
     tick();
     fixture.detectChanges();
 
-    const notice = fixture.debugElement.query(By.css('.text-danger'));
-    expect(notice).not.toBeNull('unlinked notice must render');
-    expect(notice.nativeElement.textContent).toContain("This card isn't linked to anyone yet");
+    // Fix 1: notice is now INSIDE the card; paragraph has no .text-danger class
+    const cardBody = fixture.debugElement.query(By.css('.card-body'));
+    expect(cardBody).not.toBeNull('.card-body must exist');
+    const noticePara = Array.from(cardBody.nativeElement.querySelectorAll('p'))
+      .find((el: Element) => (el as HTMLElement).textContent.includes("This card isn't linked to anyone yet")) as HTMLElement | undefined;
+    expect(noticePara).not.toBeUndefined('unlinked notice paragraph must render inside .card-body');
 
     const link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
     expect(link).not.toBeNull('secondary link to onboard.izinga.co.za must be present');
     expect(link.nativeElement.getAttribute('target')).toBe('_blank');
     expect(link.nativeElement.getAttribute('rel')).toContain('noopener');
+
+    // R7: no navigation must have occurred (window.location.href still a test-runner URL)
+    expect(window.location.href).not.toContain('onboard.izinga.co.za');
   }));
 
-  it('404 error response → cardUnlinked = true (not messengerLookupError)', fakeAsync(async () => {
+  it('404 error response → cardUnlinked = true; notice renders in .card-body (R7)', fakeAsync(async () => {
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(
       throwError(new HttpErrorResponse({ status: 404 }))
     );
@@ -633,12 +638,20 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     tick();
+    fixture.detectChanges();
 
     expect(component.cardUnlinked).toBeTrue();
     expect(component.messengerLookupError).toBeFalsy();
+
+    // R7: DOM assertion — notice must be inside .card-body
+    const cardBody = fixture.debugElement.query(By.css('.card-body'));
+    const link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
+    expect(link).not.toBeNull('unlinked notice link must render for 404');
+    expect(cardBody.nativeElement.contains(link.nativeElement)).toBeTrue();
+    expect(window.location.href).not.toContain('onboard.izinga.co.za');
   }));
 
-  it('410 error response → cardUnlinked = true', fakeAsync(async () => {
+  it('410 error response → cardUnlinked = true; notice renders in .card-body (R7)', fakeAsync(async () => {
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(
       throwError(new HttpErrorResponse({ status: 410 }))
     );
@@ -647,8 +660,15 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     tick();
+    fixture.detectChanges();
 
     expect(component.cardUnlinked).toBeTrue();
+
+    // R7: DOM assertion — notice must be inside .card-body
+    const cardBody = fixture.debugElement.query(By.css('.card-body'));
+    const link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
+    expect(link).not.toBeNull('unlinked notice link must render for 410');
+    expect(cardBody.nativeElement.contains(link.nativeElement)).toBeTrue();
   }));
 
   it('other error response → messengerLookupError set, cardUnlinked stays false', fakeAsync(async () => {
@@ -677,6 +697,198 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
     expect(component.cardUnlinked).toBeFalse();
     expect(component.messangerId).toBe('user-1');
   }));
+});
+
+// ── Fix 2, Fix 3, R6 (round 2 code-review fixes) ─────────────────────────────────────────
+
+describe('TipComponent — Fix 2 (notices clear on messenger load)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+  let izingaServiceSpy: jasmine.SpyObj<IzingaOrderManagementService>;
+
+  beforeEach(async () => {
+    izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    izingaServiceSpy.getStoreById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
+    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: izingaServiceSpy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('Fix 2 TS: getCustomer() success clears cardUnlinked and messengerLookupError', () => {
+    const mockUser = { id: 'u1', name: 'Jane' } as any;
+    izingaServiceSpy.getCustomerById.and.returnValue(of(mockUser));
+    // Pre-set both flags to truthy values
+    component.cardUnlinked = true;
+    component.messengerLookupError = 'some prior error';
+
+    component.getCustomer('u1');
+
+    expect(component.messanger).toEqual(mockUser);
+    expect(component.cardUnlinked).toBeFalse();
+    expect(component.messengerLookupError).toBeNull();
+  });
+
+  it('Fix 2 DOM: cardUnlinked notice disappears once messanger is set', fakeAsync(() => {
+    // Start with cardUnlinked = true, no messenger
+    component.cardUnlinked = true;
+    component.messanger = null;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    // Notice link must render
+    let link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
+    expect(link).not.toBeNull('link must render when cardUnlinked=true and messanger=null');
+
+    // Now a messenger loads
+    component.messanger = { id: 'u1', name: 'Jane' } as any;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
+    expect(link).toBeNull('link must disappear once messanger is set');
+  }));
+
+  it('Fix 2 DOM: messengerLookupError notice disappears once messanger is set', fakeAsync(() => {
+    component.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+    component.messanger = null;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const cardBody = fixture.debugElement.query(By.css('.card-body'));
+    const errorElBefore = Array.from(cardBody.nativeElement.querySelectorAll('div'))
+      .find((el: Element) => (el as HTMLElement).textContent.includes("We couldn't find that messenger")) as HTMLElement | undefined;
+    expect(errorElBefore).not.toBeUndefined('error notice must render before messenger loads');
+
+    // Now a messenger loads
+    component.messanger = { id: 'u1', name: 'Jane' } as any;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const errorElAfter = Array.from(cardBody.nativeElement.querySelectorAll('div'))
+      .find((el: Element) => (el as HTMLElement).textContent.includes("We couldn't find that messenger")) as HTMLElement | undefined;
+    expect(errorElAfter).toBeUndefined('error notice must disappear once messanger is set');
+  }));
+});
+
+describe('TipComponent — Fix 3 (text-capitalize name in intro)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('Fix 3: intro sentence wraps messenger name in .text-capitalize span', fakeAsync(() => {
+    component.messanger = { id: 'u1', name: 'thabo mokoena' } as any;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    // Find the intro paragraph
+    const paras = fixture.debugElement.queryAll(By.css('p'));
+    const introPara = paras.find(p =>
+      (p.nativeElement as HTMLElement).textContent.includes('You are tipping')
+    );
+    expect(introPara).not.toBeUndefined('intro sentence paragraph must render');
+
+    const nameSpan = (introPara.nativeElement as HTMLElement).querySelector('.text-capitalize');
+    expect(nameSpan).not.toBeNull('.text-capitalize span must exist inside the intro paragraph');
+    expect(nameSpan.textContent).toBe('thabo mokoena');
+  }));
+});
+
+describe('TipComponent — R6 (fallback guard)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('R6: onMessengerImageError does NOT reassign src when it is already the fallback', () => {
+    const imgEl = document.createElement('img');
+    // Pre-set src to the resolved fallback URL
+    imgEl.src = window.location.origin + '/assets/images/ai-2.jpg';
+    const srcBefore = imgEl.src;
+    const event = { target: imgEl } as any;
+    component.onMessengerImageError(event);
+    expect(imgEl.src).toBe(srcBefore);
+  });
 });
 
 // ── HTTP integration tests (real IzingaOrderManagementService + HttpClientTestingModule) ──

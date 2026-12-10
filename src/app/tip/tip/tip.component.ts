@@ -144,7 +144,12 @@ export class TipComponent {
   getCustomer(messangerId: string) {
     this.izingaService.getCustomerById(messangerId)
         .subscribe({
-          next: (mssg) => this.messanger = mssg,
+          next: (mssg) => {
+            this.messanger = mssg;
+            // Fix 2: clear both notice flags so neither lingers once a messenger is loaded
+            this.cardUnlinked = false;
+            this.messengerLookupError = null;
+          },
           error: () => {
             this.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
           }
@@ -159,9 +164,17 @@ export class TipComponent {
     }
   }
 
-  /** Fix 6: Image (error) handler — replace broken messenger photo with the default avatar. */
-  onMessengerImageError(event: Event) {
-    (event.target as HTMLImageElement).src = 'assets/images/ai-2.jpg';
+  /** Fix 6 / R6: Image (error) handler — replace broken messenger photo with the default avatar.
+   *  Guards against an infinite loop: if the fallback asset itself fails to load,
+   *  the browser fires (error) again.  We only swap when the current src is NOT
+   *  already the resolved fallback URL.
+   */
+  onMessengerImageError(event: any) {
+    const fallback = 'assets/images/ai-2.jpg';
+    const img = event.target as HTMLImageElement;
+    if (img.src !== window.location.origin + '/' + fallback) {
+      img.src = fallback;
+    }
   }
 
   lookupMessengerByMobile() {
@@ -174,7 +187,10 @@ export class TipComponent {
       .subscribe({
         next: (mssg) => {
           if(mssg) {
-            this.messanger = mssg
+            this.messanger = mssg;
+            // Fix 2: clear notice flags so neither lingers once a messenger is loaded
+            this.cardUnlinked = false;
+            this.messengerLookupError = null;
           } else {
             this.lookupError = "No user found with that mobile number. Please check and try again."
           }

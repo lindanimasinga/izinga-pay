@@ -20,7 +20,7 @@
                         </div>
                         <p *ngIf="!messanger">Send tips or payments directly to waiters and shop staff. Recipients can receive funds instantly in
                             their bank account, mobile wallet, or withdraw from any ATM.</p>
-                        <p *ngIf="messanger">You are tipping {{messanger.name}}. Enter the amount you want to tip and click continue to securely process your payment.</p>
+                        <p *ngIf="messanger">You are tipping <span class="text-capitalize">{{messanger.name}}</span>. Enter the amount you want to tip and click continue to securely process your payment.</p>
                     </div>
                 </div>
             </div>
@@ -29,17 +29,18 @@
 
         <div class="row justify-content-center mb-5">
             <div class="col-12 col-sm-8 col-md-6 col-lg-4 mb-4">
-                <!-- Fix A: unlinked / not-found card notice (no redirect to onboard.izinga.co.za) -->
-                <div *ngIf="cardUnlinked" class="mb-3">
-                    <p class="text-danger mb-1">This card isn't linked to anyone yet. Search by phone number instead.</p>
-                    <a href="https://onboard.izinga.co.za" target="_blank" rel="noopener noreferrer"
-                       class="small">Is this your card? Link it at onboard.izinga.co.za</a>
-                </div>
-                <!-- Fix 5: inline notice above card when messengerId lookup fails -->
-                <div *ngIf="messengerLookupError" class="text-danger mb-2">{{messengerLookupError}}</div>
                 <div class="card shadow-sm">
                     <div class="card-body">
                         <h4 *ngIf="!messanger" class="card-title">Search By Phone Number</h4>
+
+                            <!-- Fix A: unlinked / not-found card notice (inside card, card text colour) -->
+                            <div *ngIf="cardUnlinked && !messanger" class="mb-3">
+                                <p class="mb-1">This card isn't linked to anyone yet. Search by phone number instead.</p>
+                                <a href="https://onboard.izinga.co.za" target="_blank" rel="noopener noreferrer"
+                                   class="card-link-notice">Is this your card? Link it at onboard.izinga.co.za</a>
+                            </div>
+                            <!-- messengerLookupError notice (inside card, card text colour) -->
+                            <div *ngIf="messengerLookupError && !messanger" class="mb-3">{{messengerLookupError}}</div>
 
                             <!-- Ask for mobile number if messanger is missing -->
                             <div *ngIf="!messanger" class="order-md-2 mb-0">
