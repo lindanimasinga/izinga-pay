@@ -1,5 +1,5 @@
-<div id="tip-section">
-    <div class="container-fluid mt-2 mb-2 d-flex justify-content-start">
+<div id="tip-section" class="container">
+    <div class="mt-3 mb-2 d-flex justify-content-start">
         <div class="logo-image" style="height: 60px;"></div>
     </div>
 
@@ -24,7 +24,7 @@
     </div>
 
     <!-- ── STATE: CONFIRMED ──────────────────────────────────────────────── -->
-    <div *ngIf="paymentState === 'CONFIRMED'">
+    <div *ngIf="paymentState === 'CONFIRMED'" class="pt-4">
         <div class="col-md-12 text-center">
             <div
                 class="rotating-words mx-auto mb-1"
@@ -39,11 +39,9 @@
         </div>
 
         <div class="container-fluid">
-            <div *ngIf="order != null" class="mb-2 d-flex justify-content-sm-center justify-content-md-start">
-                <div class="page-header h5">Ref: <small>{{order.id}}</small></div>
-            </div>
             <div class="row">
-                <div *ngIf="order != null" class="col-md-6 mx-auto mb-1">
+                <div *ngIf="order != null" class="col-md-6 mx-auto">
+                    <div class="page-header h5 mb-2">Ref: <small>{{order.id}}</small></div>
                     <ul class="list-group mb-1">
                         <li *ngFor="let orderItem of order.basket.items"
                             class="list-group-item d-flex justify-content-between lh-condensed">
