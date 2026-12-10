@@ -33,7 +33,7 @@
     </button>
 </div>
 <ng-template #continueToPay>
-    <div *ngIf="!isBusy" class="mt-3 mb-3">
+    <div *ngIf="!isBusy" class="mt-3 mb-0">
         <button *ngIf="!payOndeliery" id="pay-button" (click)="startYocoPayment()" class="btn btn-lg btn-block btn-primary bg-dark shadow-sm">
             Pay Now
         </button>
