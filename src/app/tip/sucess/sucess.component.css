@@ -1,3 +1,14 @@
+/* ── Logo row container ───────────────────────────────────────────────────── */
+/* The logo wrapper uses Bootstrap's .container class so the logo left-aligns  */
+/* with the pay page (same .container structure).  The global styles.css rule  */
+/* `.container { min-height: calc(100vh - 60px) }` would otherwise make this  */
+/* single-row div fill the viewport.  Angular's view-encapsulation attribute   */
+/* gives this selector specificity 20 (class + attr) vs the global rule's 10, */
+/* so no !important is needed.                                                 */
+.logo-container {
+    min-height: 0;
+}
+
 /* ── Desktop column constraint ────────────────────────────────────────────── */
 /* CONFIRMING, DELAYED and NETWORK_ERROR each render as a single centred column. */
 /* max-width 420px constrains desktop widths; mobile (≤480px) is narrower than  */
