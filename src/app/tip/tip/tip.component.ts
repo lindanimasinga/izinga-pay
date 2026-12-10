@@ -113,6 +113,12 @@ export class TipComponent {
       .subscribe({
         next: (createdOrder) => {
           console.log("Tipping Order initiated... Redirecting to payment screen")
+          // Persist messenger name so the success screen can personalise the message
+          // without an extra profile fetch.  Wrapped in try/catch: private-mode
+          // browsers and storage-full errors must not break the payment redirect.
+          try {
+            sessionStorage.setItem(`messenger-${createdOrder.id}`, this.messanger.name);
+          } catch (_) { /* storage unavailable — success screen falls back gracefully */ }
           this.router.navigate([''], { queryParams: {"TransactionReference": createdOrder.id, "status": "init", "type": "yoco", "callback": window.location.origin} })
         },
         error: (err: HttpErrorResponse) => {
