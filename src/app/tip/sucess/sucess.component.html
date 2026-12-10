@@ -5,7 +5,7 @@
 
     <!-- ── STATE: CONFIRMING ─────────────────────────────────────────────── -->
     <div *ngIf="paymentState === 'CONFIRMING'"
-         class="d-flex flex-column align-items-center justify-content-center py-4 px-3">
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
 
         <!-- Spinner uses the brand gold token (--btn-bg-color) -->
         <div class="spinner-border payment-spinner mb-3" role="status">
@@ -80,7 +80,7 @@
     <!-- ── STATE: DELAYED ───────────────────────────────────────────────── -->
     <!-- Uses brand gold (--btn-bg-color) for icon and badge — pending, not an error. -->
     <div *ngIf="paymentState === 'DELAYED'"
-         class="d-flex flex-column align-items-center justify-content-center py-4 px-3">
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
 
         <div class="state-icon-circle state-icon-circle--pending mb-3">
             <i class="material-icons state-icon">schedule</i>
@@ -105,7 +105,7 @@
     <!-- ── STATE: NETWORK_ERROR ─────────────────────────────────────────── -->
     <!-- Uses existing red pattern (.error { color: red }) for icon and Try again. -->
     <div *ngIf="paymentState === 'NETWORK_ERROR'"
-         class="d-flex flex-column align-items-center justify-content-center py-4 px-3">
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
 
         <div class="state-icon-circle state-icon-circle--error mb-3">
             <i class="material-icons state-icon">warning</i>

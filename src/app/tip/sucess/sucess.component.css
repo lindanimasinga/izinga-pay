@@ -1,3 +1,18 @@
+/* ── Desktop column constraint ────────────────────────────────────────────── */
+/* CONFIRMING, DELAYED and NETWORK_ERROR each render as a single centred column. */
+/* max-width 420px constrains desktop widths; mobile (≤480px) is narrower than  */
+/* 420px so the constraint never fires there — renders exactly as before.        */
+/*                                                                                */
+/* CONFIRMED is not constrained here: the rotating-word hero is intentionally    */
+/* full-width, and the order-summary list + Continue button already use          */
+/* col-md-6 mx-auto (~640px at 1280px), which is acceptable for a receipt list. */
+.state-panel {
+    width: 100%;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 .total-row {
     border-top: 2px solid var(--btn-bg-color) !important;
     background-color: rgba(161, 113, 49, 0.08);
