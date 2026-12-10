@@ -55,6 +55,14 @@ export class SucessComponent implements OnDestroy {
   private readonly SLOW_POLL_MAX_ATTEMPTS = 10;
   private readonly SLOW_POLL_INTERVAL_MS = 10000;
 
+  /**
+   * Delay before auto-redirecting to the callback URL after CONFIRMED.
+   * 9000 ms = one full 8.8 s animation rotation (Siyabonga → Enkosi → Dankie →
+   * Thank you) with ~200 ms of buffer, so the user sees the complete hero cycle
+   * before being taken away.
+   */
+  private readonly REDIRECT_DELAY_MS = 9000;
+
   private _orderId: string;
 
   constructor(private izingaService: IzingaOrderManagementService, activatedRoute: ActivatedRoute) {
@@ -222,7 +230,7 @@ export class SucessComponent implements OnDestroy {
       this._redirectTimer = setTimeout(() => {
         this._redirectTimer = null;
         window.location.href = this.redirectRef;
-      }, 3000);
+      }, this.REDIRECT_DELAY_MS);
     }
   }
 
