@@ -1,11 +1,11 @@
 <div id="tip-section">
-    <div class="container-fluid mt-2 mb-2 d-flex justify-content-start">
+    <div class="container logo-container pt-3 mb-2 d-flex justify-content-start">
         <div class="logo-image" style="height: 60px;"></div>
     </div>
 
     <!-- ── STATE: CONFIRMING ─────────────────────────────────────────────── -->
     <div *ngIf="paymentState === 'CONFIRMING'"
-         class="d-flex flex-column align-items-center justify-content-center py-4 px-3">
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
 
         <!-- Spinner uses the brand gold token (--btn-bg-color) -->
         <div class="spinner-border payment-spinner mb-3" role="status">
@@ -17,44 +17,31 @@
 
         <!-- Amount / messenger context row — uses data from the initial fetch -->
         <p *ngIf="order" class="text-center mb-2">
-            Tip of {{order.tip | currency:'R':'symbol':'1.0-0'}} to {{order.shippingData?.toAddress}} &middot; sent via Yoco
+            Tip of {{order.tip | currency:'R':'symbol':'1.0-0'}} to {{messengerName}} &middot; sent via Yoco
         </p>
 
         <small *ngIf="order" class="text-muted">Ref: {{order.id}}</small>
     </div>
 
     <!-- ── STATE: CONFIRMED ──────────────────────────────────────────────── -->
-    <div *ngIf="paymentState === 'CONFIRMED'">
-        <div class="col-md-12">
-            <div class="d-flex justify-content-center">
-                <lottie-player [src]="danceFileUrl"
-                               background="transparent"
-                               speed="1"
-                               style="width: 200px; height: 180px;"
-                               loop autoplay>
-                </lottie-player>
+    <div *ngIf="paymentState === 'CONFIRMED'" class="pt-4">
+        <div class="col-md-12 text-center">
+            <div
+                class="rotating-words mx-auto mb-1"
+                role="img"
+                aria-label="Siyabonga, Enkosi, Dankie, Thank you">
+                <span class="word word-1" aria-hidden="true">Siyabonga</span>
+                <span class="word word-2" aria-hidden="true">Enkosi</span>
+                <span class="word word-3" aria-hidden="true">Dankie</span>
+                <span class="word word-4" aria-hidden="true">Thank you</span>
             </div>
-            <div class="d-flex justify-content-center h4 mb-1">
-                Woooh Thank you!!
-            </div>
-        </div>
-        <div class="col-md-12">
-            <div class="d-flex justify-content-center">
-                <lottie-player src="https://lottie.host/c1cd88dc-d6ba-48b9-8cea-d57f64f7ee44/G2WgaqBQsR.json"
-                               background="transparent"
-                               speed="1"
-                               style="width: 200px; height: 120px;"
-                               autoplay>
-                </lottie-player>
-            </div>
+            <p class="subheading-sharp text-muted mb-3">Sharp &mdash; that means a lot.</p>
         </div>
 
         <div class="container-fluid">
-            <div *ngIf="order != null" class="mb-2 d-flex justify-content-sm-center justify-content-md-start">
-                <div class="page-header h5">Ref: <small>{{order.id}}</small></div>
-            </div>
             <div class="row">
-                <div *ngIf="order != null" class="col-md-6 mx-auto mb-1">
+                <div *ngIf="order != null" class="col-md-6 mx-auto">
+                    <div class="page-header h5 mb-2">Ref: <small>{{order.id}}</small></div>
                     <ul class="list-group mb-1">
                         <li *ngFor="let orderItem of order.basket.items"
                             class="list-group-item d-flex justify-content-between lh-condensed">
@@ -91,7 +78,7 @@
     <!-- ── STATE: DELAYED ───────────────────────────────────────────────── -->
     <!-- Uses brand gold (--btn-bg-color) for icon and badge — pending, not an error. -->
     <div *ngIf="paymentState === 'DELAYED'"
-         class="d-flex flex-column align-items-center justify-content-center py-4 px-3">
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
 
         <div class="state-icon-circle state-icon-circle--pending mb-3">
             <i class="material-icons state-icon">schedule</i>
@@ -116,7 +103,7 @@
     <!-- ── STATE: NETWORK_ERROR ─────────────────────────────────────────── -->
     <!-- Uses existing red pattern (.error { color: red }) for icon and Try again. -->
     <div *ngIf="paymentState === 'NETWORK_ERROR'"
-         class="d-flex flex-column align-items-center justify-content-center py-4 px-3">
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
 
         <div class="state-icon-circle state-icon-circle--error mb-3">
             <i class="material-icons state-icon">warning</i>

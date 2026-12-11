@@ -1,7 +1,9 @@
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Order } from 'src/app/model/order';
+import { UserProfile } from 'src/app/model/userProfile';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
+import { StorageService } from 'src/app/service/storage-service.service';
 
 export type PaymentState = 'CONFIRMING' | 'CONFIRMED' | 'DELAYED' | 'NETWORK_ERROR';
 
@@ -28,7 +30,15 @@ export class SucessComponent implements OnDestroy {
   order: Order;
   redirectRef: string | null = null;
   paymentState: PaymentState = 'CONFIRMING';
-  danceFileUrl: string = '';
+
+  /** Messenger profile fetched after the initial order load. */
+  private _messengerProfile: UserProfile | null = null;
+  /**
+   * Messenger name read from sessionStorage — written by TipComponent before
+   * it redirects here.  Used as a fast fallback when the profile fetch has not
+   * yet resolved or failed.
+   */
+  private _messengerNameFromStorage: string | null = null;
 
   private _redirectTimer: ReturnType<typeof setTimeout> | null = null;
   private _initialPollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -46,19 +56,54 @@ export class SucessComponent implements OnDestroy {
   private readonly SLOW_POLL_MAX_ATTEMPTS = 10;
   private readonly SLOW_POLL_INTERVAL_MS = 10000;
 
+  /**
+   * Delay before auto-redirecting to the callback URL after CONFIRMED.
+   * 9000 ms = one full 8.8 s animation rotation (Siyabonga → Enkosi → Dankie →
+   * Thank you) with ~200 ms of buffer, so the user sees the complete hero cycle
+   * before being taken away.
+   */
+  private readonly REDIRECT_DELAY_MS = 9000;
+
   private _orderId: string;
 
-  constructor(private izingaService: IzingaOrderManagementService, activatedRoute: ActivatedRoute) {
+  constructor(private izingaService: IzingaOrderManagementService, activatedRoute: ActivatedRoute, private storage: StorageService) {
     this._orderId = activatedRoute.snapshot.paramMap.get('id');
+
+    // Read messenger name persisted by TipComponent.startYocoPayment() before it
+    // redirected here.  Wrapped in try/catch: private-mode browsers can throw.
+    try {
+      this._messengerNameFromStorage = sessionStorage.getItem(`messenger-${this._orderId}`);
+    } catch (_) { /* storage unavailable — messengerName falls back gracefully */ }
 
     // Initial fetch: populates order data for the CONFIRMING context row.
     // The polling calls below will also refresh this.order.
     this.izingaService.getOrderById(this._orderId).subscribe({
-      next: (order) => { this.order = order; }
+      next: (order) => {
+        this.order = order;
+        // Fetch messenger profile for a personalised name in the DELAYED /
+        // NETWORK_ERROR states.  Failure is silently swallowed — the fallback
+        // chain in messengerName handles all missing-name cases.
+        const messengerId = order?.shippingData?.messengerId;
+        if (messengerId) {
+          this.izingaService.getCustomerById(messengerId).subscribe({
+            next: (profile) => { this._messengerProfile = profile; },
+            error: (err: any) => {
+              // R1: if the HTTP handler already wrote the error body to storage,
+              // clear it — the failed profile fetch is a silent UX degradation,
+              // not a user-visible error.  Only clear when the message matches
+              // exactly, so an unrelated banner set by another call is never wiped.
+              const bodyMsg: string | null = err?.error?.message ?? null;
+              if (bodyMsg && this.storage.errorMessage === bodyMsg) {
+                this.storage.errorMessage = null;
+              }
+            }
+          });
+        }
+      }
     });
 
     const rawRef = activatedRoute.snapshot.queryParamMap.get('ref');
-    if (rawRef) {
+    if (rawRef && !this._isSelfRef(rawRef)) {
       this.redirectRef = rawRef;
     }
 
@@ -112,7 +157,6 @@ export class SucessComponent implements OnDestroy {
         if (order.shopPaid === true || order.stage === 'STAGE_7_ALL_PAID') {
           this._clearPolling();
           this.paymentState = 'CONFIRMED';
-          this.danceFileUrl = this.getDanceFile();
           this._startRedirectTimer();
         } else if (isLastFast) {
           // All fast polls exhausted — switch to slow phase.
@@ -161,7 +205,6 @@ export class SucessComponent implements OnDestroy {
         if (order.shopPaid === true || order.stage === 'STAGE_7_ALL_PAID') {
           this._clearPolling();
           this.paymentState = 'CONFIRMED';
-          this.danceFileUrl = this.getDanceFile();
           this._startRedirectTimer();
         } else if (isLastSlow) {
           // Full 2-minute window exhausted with no confirmation.
@@ -196,8 +239,8 @@ export class SucessComponent implements OnDestroy {
     if (this.redirectRef) {
       this._redirectTimer = setTimeout(() => {
         this._redirectTimer = null;
-        window.location.href = this.redirectRef;
-      }, 3000);
+        this._navigate(this.redirectRef);
+      }, this.REDIRECT_DELAY_MS);
     }
   }
 
@@ -214,14 +257,14 @@ export class SucessComponent implements OnDestroy {
     this._startPolling(0);
   }
 
-  /** Navigate to the callback URL immediately, bypassing the 3 s auto-redirect. */
+  /** Navigate to the callback URL immediately, bypassing the 9 s auto-redirect. */
   continue(): void {
     if (this._redirectTimer !== null) {
       clearTimeout(this._redirectTimer);
       this._redirectTimer = null;
     }
     if (this.redirectRef) {
-      window.location.href = this.redirectRef;
+      this._navigate(this.redirectRef);
     }
   }
 
@@ -247,22 +290,68 @@ export class SucessComponent implements OnDestroy {
   // ── Template helpers ───────────────────────────────────────────────────────
 
   /**
-   * Returns the messenger's display name sourced from the order, falling back
-   * to the generic "your messenger" when the name is unavailable (order not yet
-   * loaded, or the toAddress field is empty/undefined).
+   * Returns the messenger's display name, title-cased.
+   *
+   * Fallback chain (first truthy value wins):
+   *   1. Fetched UserProfile.name  — most accurate, available after the profile
+   *      fetch resolves post initial order load.
+   *   2. sessionStorage name       — written by TipComponent before redirect;
+   *      available immediately on load.
+   *   3. order.shippingData.toAddress — set from messanger.name when the tip
+   *      order was created.
+   *   4. 'your messenger'          — safe generic fallback.
+   *
+   * Failed profile fetch: no banner, no state change — this getter simply
+   * uses the next level in the chain.
    */
   get messengerName(): string {
-    return this.order?.shippingData?.toAddress || 'your messenger';
+    if (this._messengerProfile?.name) {
+      return this._toTitleCase(this._messengerProfile.name);
+    }
+    if (this._messengerNameFromStorage) {
+      return this._toTitleCase(this._messengerNameFromStorage);
+    }
+    const toAddr = this.order?.shippingData?.toAddress;
+    return toAddr ? this._toTitleCase(toAddr) : 'your messenger';
   }
 
-  // ── Lottie helper ──────────────────────────────────────────────────────────
+  // ── Navigation seam (R4) ──────────────────────────────────────────────────
 
-  getDanceFile(): string {
-    const random = Math.random() * 3;
-    let file = 'https://lottie.host/3b2b08ed-2c8f-4296-9a7e-fb39d0e48aa2/9MD0ZD3xpt.json';
-    if (random >= 1) {
-      file = 'https://lottie.host/353e9521-51e3-4830-aec9-dd16f10ba7ef/YsB7e7XBAq.json';
+  /** Overridable in tests to avoid assigning to window.location.href. */
+  protected _navigate(url: string): void {
+    window.location.href = url;
+  }
+
+  /** Returns the current page href; overridable in tests. */
+  protected currentHref(): string {
+    return location.href;
+  }
+
+  /**
+   * Fix 5: Returns true when `ref` resolves to the same origin+pathname as this
+   * page, preventing the redirect timer from sending the user back to themselves.
+   * Uses URL to handle relative refs and try/catch for malformed input.
+   */
+  private _isSelfRef(ref: string): boolean {
+    try {
+      const base = new URL(this.currentHref());
+      const resolved = new URL(ref, base.href);
+      return resolved.origin === base.origin && resolved.pathname === base.pathname;
+    } catch {
+      return false;
     }
-    return file;
+  }
+
+  /**
+   * Converts a name string to title case.
+   * "thabo mokoena" → "Thabo Mokoena"
+   * R3: all-caps names (e.g. "THABO MOKOENA") are lowercased first so they
+   * become "Thabo Mokoena" rather than passing through shouting. Mixed-case
+   * names ("McKenzie", "DeVilliers") are left as typed.
+   */
+  private _toTitleCase(s: string): string {
+    if (!s) return s;
+    const normalised = s === s.toUpperCase() ? s.toLowerCase() : s;
+    return normalised.replace(/\b\w/g, c => c.toUpperCase());
   }
 }
