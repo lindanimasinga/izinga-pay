@@ -83,6 +83,16 @@ export class TipComponent {
       .subscribe(store => this.tippingStore = store)
   }
   
+  /** Builds the earn.izinga.co.za link for the unlinked-card CTA.
+   *  Appends ?linkCode=<UPPER_CODE> only when cardId is a valid 5-char alphanumeric code.
+   */
+  get linkMyCardHref(): string {
+    if (this.cardId && /^[A-Z0-9]{5}$/i.test(this.cardId)) {
+      return 'https://earn.izinga.co.za/?linkCode=' + encodeURIComponent(this.cardId.toUpperCase());
+    }
+    return 'https://earn.izinga.co.za/';
+  }
+
   /** True when the entered amount is a real number within the allowed range. */
   get isValidAmount(): boolean {
     return this.tipAmount >= 10 && this.tipAmount <= 3000;
