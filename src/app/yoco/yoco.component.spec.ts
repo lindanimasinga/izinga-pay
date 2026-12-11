@@ -7,6 +7,7 @@ import { YocoComponent } from './yoco.component';
 import { IzingaOrderManagementService } from '../service/izinga-order-management.service';
 import { StorageService } from '../service/storage-service.service';
 import { environment } from 'src/environments/environment';
+import { yocoProcessingMode } from 'src/app/config/runtime-config';
 import { YocoPaymentInitiateResponse } from '../model/yoco-payment-initiate';
 
 describe('YocoComponent', () => {
@@ -41,7 +42,7 @@ describe('YocoComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should pass environment.yocoProcessingMode to initialiseYocoPayment', () => {
+  it('should pass yocoProcessingMode from runtime-config to initialiseYocoPayment', () => {
     // Use a Subject so the subscribe callback (which sets window.location.href) never fires,
     // preventing an unintended navigation side-effect inside the test.
     const paymentSubject = new Subject<YocoPaymentInitiateResponse>();
@@ -53,7 +54,7 @@ describe('YocoComponent', () => {
     component.startYocoPayment();
 
     expect(orderServiceSpy.initialiseYocoPayment).toHaveBeenCalledOnceWith(
-      jasmine.objectContaining({ processingMode: environment.yocoProcessingMode })
+      jasmine.objectContaining({ processingMode: yocoProcessingMode })
     );
   });
 

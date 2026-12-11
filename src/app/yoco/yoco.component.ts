@@ -1,5 +1,5 @@
 import { Component, Inject, Input, OnInit } from '@angular/core';
-import { environment } from 'src/environments/environment';
+import { yocoProcessingMode } from 'src/app/config/runtime-config';
 import { Order } from '../model/order';
 import { YocoPaymentInitiate } from '../model/yoco-payment-initiate';
 import { IzingaOrderManagementService } from '../service/izinga-order-management.service';
@@ -54,7 +54,7 @@ export class YocoComponent {
        metadata : {
         externalId: this.order.id
        },
-       processingMode: environment.yocoProcessingMode
+       processingMode: yocoProcessingMode
     }
     this.isBusy = true
     this.orderService.initialiseYocoPayment(yocoData)

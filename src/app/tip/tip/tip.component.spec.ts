@@ -9,7 +9,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TipComponent } from './tip.component';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
 import { StorageService } from 'src/app/service/storage-service.service';
-import { environment } from 'src/environments/environment';
+import { tipPayerId } from 'src/app/config/runtime-config';
 
 describe('TipComponent', () => {
   let component: TipComponent;
@@ -74,7 +74,7 @@ describe('TipComponent', () => {
     component.startYocoPayment();
 
     expect(izingaServiceSpy.startOrder).toHaveBeenCalledOnceWith(
-      jasmine.objectContaining({ customerId: environment.tipPayerId })
+      jasmine.objectContaining({ customerId: tipPayerId })
     );
   });
 
