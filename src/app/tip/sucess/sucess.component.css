@@ -1,4 +1,221 @@
+/* ── Logo row container ───────────────────────────────────────────────────── */
+/* The logo wrapper uses Bootstrap's .container class so the logo left-aligns  */
+/* with the pay page (same .container structure).  The global styles.css rule  */
+/* `.container { min-height: calc(100vh - 60px) }` would otherwise make this  */
+/* single-row div fill the viewport.  Angular's view-encapsulation attribute   */
+/* gives this selector specificity 20 (class + attr) vs the global rule's 10, */
+/* so no !important is needed.                                                 */
+.logo-container {
+    min-height: 0;
+}
+
+/* ── Desktop column constraint ────────────────────────────────────────────── */
+/* CONFIRMING, DELAYED and NETWORK_ERROR each render as a single centred column. */
+/* max-width 420px constrains desktop widths; mobile (≤480px) is narrower than  */
+/* 420px so the constraint never fires there — renders exactly as before.        */
+/*                                                                                */
+/* CONFIRMED is not constrained here: the rotating-word hero is intentionally    */
+/* full-width, and the order-summary list + Continue button already use          */
+/* col-md-6 mx-auto (~640px at 1280px), which is acceptable for a receipt list. */
+.state-panel {
+    width: 100%;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 .total-row {
     border-top: 2px solid var(--btn-bg-color) !important;
     background-color: rgba(161, 113, 49, 0.08);
+}
+
+/* ── CONFIRMING spinner ───────────────────────────────────────────────────── */
+/* Uses the existing brand token --btn-bg-color (#a17131). */
+
+.payment-spinner {
+    color: var(--btn-bg-color);
+    width: 3rem;
+    height: 3rem;
+}
+
+/* ── DELAYED / NETWORK_ERROR icon circles ─────────────────────────────────── */
+/* DELAYED uses the brand gold (--btn-bg-color); NETWORK_ERROR reuses the       */
+/* app's existing red pattern already established in styles.css (.error { color: red }). */
+
+.state-icon-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.state-icon-circle--pending {
+    background-color: rgba(161, 113, 49, 0.1);
+    color: var(--btn-bg-color);
+}
+
+.state-icon-circle--error {
+    background-color: rgba(220, 53, 69, 0.1);
+    color: red;      /* matches app-wide .error { color: red } */
+}
+
+.state-icon {
+    font-size: 36px !important;
+    color: inherit !important;
+}
+
+/* ── DELAYED badge ────────────────────────────────────────────────────────── */
+/* Uses brand gold, consistent with --btn-bg-color throughout the app. */
+
+.state-badge {
+    border-radius: 4px;
+    padding: 6px 16px;
+    display: inline-block;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.state-badge--pending {
+    background-color: rgba(161, 113, 49, 0.08);
+    color: var(--btn-bg-color);
+    border: 1px solid var(--btn-bg-color);
+}
+
+/* ── Shared action buttons (DELAYED / NETWORK_ERROR) ─────────────────────── */
+
+.state-action-btn {
+    width: 100%;
+    max-width: 320px;
+    min-height: 48px;   /* ≥44px touch target per mobile-web-ux checklist */
+}
+
+/* ── Siyabonga rotating-word hero (CONFIRMED state) ──────────────────────── */
+
+.rotating-words {
+    position: relative;
+    height: 64px;
+    overflow: hidden;
+}
+
+.rotating-words .word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    line-height: 64px;
+    text-align: center;
+    /* Fix 2: true black on light background (not the grey --text-color token). */
+    color: #000;
+    font-family: Catamaran, sans-serif;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    animation: siyabongaFade 8.8s infinite both;
+}
+
+/* Fix 2: true white on the dark background. */
+/* :host-context is required because view encapsulation prevents the plain         */
+/* body.dark-theme .word selector from piercing the component boundary.             */
+:host-context(body.dark-theme) .rotating-words .word {
+    color: #fff;
+}
+
+.rotating-words .word-1 { animation-delay: 0s; }
+.rotating-words .word-2 { animation-delay: 2.2s; }
+.rotating-words .word-3 { animation-delay: 4.4s; }
+.rotating-words .word-4 { animation-delay: 6.6s; }
+
+@keyframes siyabongaFade {
+    0%    { opacity: 0; transform: translateY(6px); }
+    4.5%  { opacity: 1; transform: translateY(0); }
+    20.5% { opacity: 1; transform: translateY(0); }
+    25%   { opacity: 0; transform: translateY(-4px); }
+    100%  { opacity: 0; transform: translateY(-4px); }
+}
+
+.subheading-sharp {
+    font-size: 14px;
+    font-style: italic;
+    font-weight: 400;
+}
+
+/* ── Reduced-motion fallback ───────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .rotating-words {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        gap: 2px;
+        overflow: visible;
+    }
+
+    .rotating-words .word {
+        position: static;
+        opacity: 1;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: normal;
+        animation: none;
+        transform: none;
+        /* Fix 2 (reduced-motion): carry the light-theme colour explicitly. */
+        color: #000;
+    }
+
+    /* Fix 2 (reduced-motion): dark theme override. */
+    :host-context(body.dark-theme) .rotating-words .word {
+        color: #fff;
+    }
+}
+
+/* ── Contrast overrides for .text-muted (Fix 3) ─────────────────────────────── */
+/* Bootstrap 4.5 .text-muted = #6c757d.                                          */
+/*  Light: #6c757d on #eee  → ~4.0:1  FAIL (need ≥4.5:1 for 14px normal text)  */
+/*  Dark:  #6c757d on #212121 → ~3.4:1  FAIL                                    */
+/* Override with var(--text-color) for both themes, scoped to this component:    */
+/*  Light: #515151 on #eee  → ~6.8:1  PASS                                      */
+/*  Dark:  #eee    on #212121 → ~13:1  PASS                                      */
+/* !important is required because Bootstrap sets .text-muted with !important.    */
+/* Global styles are NOT touched — this rule is view-encapsulated to app-sucess. */
+.text-muted {
+    color: var(--text-color) !important;
+}
+
+/* ── Outline button border and contrast (Fix 3) ─────────────────────────────── */
+/* Root cause: styles.css global .btn { border: none } zeroes all button borders */
+/* app-wide.  Bootstrap .btn-outline-secondary only sets border-color (never     */
+/* border-width/style), so the global reset always wins.                         */
+/* Covers both the <button> (DELAYED 'Close this window') and the <a>            */
+/* (NETWORK_ERROR 'Get help') that share this class.                             */
+/*                                                                                */
+/* Border approach: inset box-shadow instead of border-width/style.             */
+/* Adding border-width on a height:auto button pushes box-model height up 2px   */
+/* (even with box-sizing:border-box, which only applies when height is explicit).*/
+/* An inset box-shadow is purely visual — it never affects the box model — so    */
+/* both outline and filled buttons render at exactly the same height.            */
+/*                                                                                */
+/* Colour rationale (applies to both themes via var()):                          */
+/*  Light: var(--text-color) = #515151 on #eee  → ~6.8:1  PASS                  */
+/*  Dark:  var(--text-color) = #eee    on #212121 → ~13:1  PASS                  */
+/*                                                                                */
+/* :host-context is not used here.  var(--text-color) already resolves          */
+/* per-theme through custom-property inheritance from body / body.dark-theme,    */
+/* so one base rule covers both themes without any dark-theme guard.             */
+/* The view-encapsulated selector (.btn-outline-secondary[_ngcontent-X]) wins    */
+/* on specificity over Bootstrap's global .btn-outline-secondary.                */
+.btn-outline-secondary {
+    box-shadow: inset 0 0 0 1px var(--text-color);
+    color: var(--text-color) !important;
+    border-color: var(--text-color) !important;
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus {
+    color: var(--bkg-color) !important;
+    background-color: var(--text-color) !important;
+    border-color: var(--text-color) !important;
+    box-shadow: inset 0 0 0 1px var(--bkg-color);
 }

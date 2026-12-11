@@ -40,18 +40,18 @@
                             <li class="list-group-item d-flex justify-content-between px-0">
                                 <div class="processing">
                                     <div class="my-2">Processing Fees</div>
-                                    <div class="mb-2 small text-muted">From: {{order.shippingData.fromAddress}}</div>
-                                    <div class="mb-2 small text-muted">To: {{order.shippingData.toAddress}}</div>
-                                    <div class="small text-muted">Distance: {{order.shippingData.distance}}km</div>
+                                    <div *ngIf="order.shippingData.fromAddress" class="mb-2 small text-muted">From: {{order.shippingData.fromAddress}}</div>
+                                    <div *ngIf="order.shippingData.toAddress" class="mb-2 small text-muted">To: {{order.shippingData.toAddress}}</div>
+                                    <div *ngIf="order.shippingData.distance" class="small text-muted">Distance: {{order.shippingData.distance}}km</div>
                                 </div>
                                 <span class="text-muted" *ngIf="order.freeDelivery">{{order.serviceFee | currency:'R'}}</span>
                                 <span class="text-muted" *ngIf="!order.freeDelivery">{{order.shippingData.fee + order.serviceFee | currency:'R'}}</span>
                             </li>
-                            <li class="list-group-item d-flex justify-content-between px-0 bg-light">
+                            <li class="list-group-item d-flex justify-content-between mx-n3 px-3 total-row">
                                 <span><strong>Total (ZAR)</strong></span>
                                 <strong>{{order.totalAmount | currency:'R'}}</strong>
                             </li>
-                            <li *ngIf="order.minimumDepositAllowedPerc < 1" class="list-group-item d-flex justify-content-between px-0 bg-warning">
+                            <li *ngIf="order.minimumDepositAllowedPerc < 1" class="list-group-item d-flex justify-content-between mx-n3 px-3 deposit-row">
                                 <span><strong>Deposit to pay ({{order.minimumDepositAllowedPerc * 100}}% + Shipping)</strong></span>
                                 <strong>{{order.depositAmount | currency:'R'}}</strong>
                             </li>

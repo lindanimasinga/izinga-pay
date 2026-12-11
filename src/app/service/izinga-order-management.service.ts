@@ -29,121 +29,86 @@ export class IzingaOrderManagementService {
   startOrder(order: Order) : Observable<Order> {
     return this.http
         .post<Order>(`${environment.izingaUrl}/order`, order, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          })
-        )
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   finishOrder(order: Order) : Observable<Order> {
     return this.http
         .patch<Order>(`${environment.izingaUrl}/order/${order.id}`, order, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   applyPromo(order: Order, promoCode: string): Observable<Order> {
     return this.http
         .patch<Order>(`${environment.izingaUrl}/order/${order.id}/promocode/${promoCode}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   getAllOrdersByMobileNumber(mobileNumber: string) : Observable<Array<Order>> {
     return this.http
         .get<Array<Order>>(`${environment.izingaUrl}/order?phone=${mobileNumber}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   getAllOrdersByStoreId(storeId: string) {
     return this.http
         .get<Array<Order>>(`${environment.izingaUrl}/order?storeId=${storeId}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   getAllPromotionsByStoreId(storeId: string) {
     return this.http
         .get<Array<Promotion>>(`${environment.izingaUrl}/promotion?storeType=${environment.storeType}&storeId=${storeId}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   getOrderById(orderId: string) : Observable<Order> {
     return this.http
     .get<Order>(`${environment.izingaUrl}/order/${orderId}`, {headers: this.headers})
-    .pipe(
-      catchError((error: HttpErrorResponse) => {
-        this.storage.errorMessage = error.error.message
-        return throwError(error)
-      }))
+    .pipe(catchError(err => this.handleError(err)))
   }
 
   registerCustomer(userProfile: UserProfile) : Observable<UserProfile> {
     return this.http
         .post<UserProfile>(`${environment.izingaUrl}/user`, userProfile, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   getCustomerByPhoneNumber(mobileNumber: string): Observable<UserProfile> {
     return this.http
-        .get<UserProfile>(`${environment.izingaUrl}/user/${mobileNumber}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .get<UserProfile>(`${environment.izingaUrl}/user/${mobileNumber}`, {headers: this.headers});
   }
 
   getLinkedUserToCard(cardId: string): Observable<UserCardLink>  {
     return this.http
         .get<UserProfile>(`${environment.izingaUrl}/linkCode/${cardId}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   getCustomerById(customerId: string): Observable<UserProfile> {
     return this.http
         .get<UserProfile>(`${environment.izingaUrl}/user/${customerId}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
   }
 
   initialiseYocoPayment(yocoData: YocoPaymentInitiate): Observable<YocoPaymentInitiateResponse> {
     return this.http
         .post<UserProfile>(`${environment.izingaUrl}/yoco/payment/initiate`, yocoData, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .pipe(catchError(err => this.handleError(err)))
+  }
+
+  /**
+   * Null-safe error handler shared by all HTTP calls.
+   * Sets the global error banner only when the server supplied a message
+   * (never adds a generic fallback — callers that need user feedback supply
+   * their own).  getOrderById is polled by SucessComponent which has its own
+   * NETWORK_ERROR screen; a banner there would show two errors at once.
+   * Always rethrows the original HttpErrorResponse so callers can react.
+   */
+  private handleError(error: HttpErrorResponse): Observable<never> {
+    if (error?.error?.message) {
+      this.storage.errorMessage = error.error.message;
+    }
+    return throwError(error);
   }
 }

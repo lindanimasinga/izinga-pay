@@ -1,5 +1,5 @@
 import { Component, Inject, Input, OnInit } from '@angular/core';
-import { environment } from 'src/environments/environment';
+import { yocoProcessingMode } from 'src/app/config/runtime-config';
 import { Order } from '../model/order';
 import { YocoPaymentInitiate } from '../model/yoco-payment-initiate';
 import { IzingaOrderManagementService } from '../service/izinga-order-management.service';
@@ -54,14 +54,19 @@ export class YocoComponent {
        metadata : {
         externalId: this.order.id
        },
-       processingMode: "live"
+       processingMode: yocoProcessingMode
     }
     this.isBusy = true
-    console.log(`yoco data is ${JSON.stringify(yocoData)}`)
     this.orderService.initialiseYocoPayment(yocoData)
-    .subscribe(resp => {
-      console.log(`yoco response is ${JSON.stringify(resp)}`)
-      window.location.href = resp.redirectUrl
+    .subscribe({
+      next: (resp) => {
+        console.log(`yoco response is ${JSON.stringify(resp)}`)
+        window.location.href = resp.redirectUrl
+      },
+      error: (error) => {
+        this.storageService.errorMessage = error?.error?.message || 'Payment initialisation failed. Please try again.';
+        this.isBusy = false;
+      }
     })
   }
 
@@ -77,7 +82,9 @@ export class YocoComponent {
 
       this.isBusy = false
     }, error => {
-      var errorMessage = this.resolveError(error.error.message)
+      // error?.error?.message is null-safe: an empty-body response sets
+      // error.error to null so .message would throw without optional chaining.
+      var errorMessage = this.resolveError(error?.error?.message)
       alert("error occured: " + errorMessage);
       this.isBusy = false
     }, () => {
@@ -85,7 +92,15 @@ export class YocoComponent {
     })
   }
 
-  resolveError(error: string) {
+  /**
+   * Resolves a raw error string from the API into a user-facing message.
+   * Tolerates undefined/null (e.g. empty-body responses) and returns a
+   * generic fallback rather than throwing.
+   */
+  resolveError(error: string): string {
+    if (!error) {
+      return 'An unexpected error occurred. Please try again.';
+    }
     var message = error
     if(error.startsWith("400 Bad Request:") || error.startsWith("500 Internal Server Error")) {
       var errorString = error.replace("400 Bad Request:", "").replace("500 Internal Server Error", "").trim()
@@ -116,7 +131,7 @@ export class YocoComponent {
         window.location.reload();
       },
       (error) => {
-        this.storageService.errorMessage = this.resolveError(error.error.message)
+        this.storageService.errorMessage = this.resolveError(error?.error?.message)
       }
     )
   }

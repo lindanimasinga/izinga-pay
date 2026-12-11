@@ -1,57 +1,127 @@
 <div id="tip-section">
-    <div class="container-fluid mt-2 mb-2 d-flex justify-content-start">
-        <div class="logo-image" height="60px"></div>
+    <div class="container logo-container pt-3 mb-2 d-flex justify-content-start">
+        <div class="logo-image" style="height: 60px;"></div>
     </div>
 
-    <div class="col-md-12">
-            <div class="d-flex justify-content-center">
-                <lottie-player src="https://lottie.host/3b2b08ed-2c8f-4296-9a7e-fb39d0e48aa2/9MD0ZD3xpt.json"  background="transparent"  speed="1"  style="width: 200px; height: 180px;"  loop autoplay></lottie-player>
-            </div>
-            <div class="d-flex justify-content-center h4 mb-1">
-                Woooh Thank you!!
-            </div>
-    </div>
-    <div class="col-md-12">
-        <div class="d-flex justify-content-center">
-            <lottie-player src="https://lottie.host/c1cd88dc-d6ba-48b9-8cea-d57f64f7ee44/G2WgaqBQsR.json"  background="transparent"  speed="1"  style="width: 200px; height: 120px;" autoplay></lottie-player>
+    <!-- ── STATE: CONFIRMING ─────────────────────────────────────────────── -->
+    <div *ngIf="paymentState === 'CONFIRMING'"
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
+
+        <!-- Spinner uses the brand gold token (--btn-bg-color) -->
+        <div class="spinner-border payment-spinner mb-3" role="status">
+            <span class="sr-only">Confirming payment...</span>
         </div>
+
+        <h4 class="text-center mb-1">Confirming your payment...</h4>
+        <p class="text-muted text-center mb-3">This usually takes a few seconds.</p>
+
+        <!-- Amount / messenger context row — uses data from the initial fetch -->
+        <p *ngIf="order" class="text-center mb-2">
+            Tip of {{order.tip | currency:'R':'symbol':'1.0-0'}} to {{messengerName}} &middot; sent via Yoco
+        </p>
+
+        <small *ngIf="order" class="text-muted">Ref: {{order.id}}</small>
     </div>
 
-    <div class="container-fluid">
-        <div *ngIf="order != null" class="mb-2 d-flex justify-content-sm-center justify-content-md-start">
-            <div class="page-header h5">Ref: <small>{{order.id}}</small></div>
+    <!-- ── STATE: CONFIRMED ──────────────────────────────────────────────── -->
+    <div *ngIf="paymentState === 'CONFIRMED'" class="pt-4">
+        <div class="col-md-12 text-center">
+            <div
+                class="rotating-words mx-auto mb-1"
+                role="img"
+                aria-label="Siyabonga, Enkosi, Dankie, Thank you">
+                <span class="word word-1" aria-hidden="true">Siyabonga</span>
+                <span class="word word-2" aria-hidden="true">Enkosi</span>
+                <span class="word word-3" aria-hidden="true">Dankie</span>
+                <span class="word word-4" aria-hidden="true">Thank you</span>
+            </div>
+            <p class="subheading-sharp text-muted mb-3">Sharp &mdash; that means a lot.</p>
         </div>
-        <div class="row">
-            <div *ngIf="order != null" class="col-md-6 mx-auto mb-1">
-                <ul class="list-group mb-1">
-                    <li *ngFor="let orderItem of order.basket.items"
-                        class="list-group-item d-flex justify-content-between lh-condensed">
-                        <div>
-                            <h6 class="my-0">{{orderItem.quantity}} x {{orderItem.name}}</h6>
-                            <div *ngFor="let option of orderItem.options">
-                                <small class="">{{option.name}} : {{option.selected}}</small>
+
+        <div class="container-fluid">
+            <div class="row">
+                <div *ngIf="order != null" class="col-md-6 mx-auto">
+                    <div class="page-header h5 mb-2">Ref: <small>{{order.id}}</small></div>
+                    <ul class="list-group mb-1">
+                        <li *ngFor="let orderItem of order.basket.items"
+                            class="list-group-item d-flex justify-content-between lh-condensed">
+                            <div>
+                                <h6 class="my-0">{{orderItem.quantity}} x {{orderItem.name}}</h6>
+                                <div *ngFor="let option of orderItem.options">
+                                    <small class="">{{option.name}} : {{option.selected}}</small>
+                                </div>
                             </div>
-                        </div>
-                        <span class="">{{orderItem.price * orderItem.quantity | currency:'R'}}</span>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between lh-condensed">
-                        <div>
-                            <div class="my-0">Delivery &amp; Service Fee</div>
-                        </div>
-                        <span class="" *ngIf="order.freeDelivery">{{order.serviceFee | currency:'R'}}</span>
-                        <span class=""*ngIf="!order.freeDelivery">{{order.shippingData.fee + order.serviceFee | currency:'R'}}</span>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between total-row">
-                        <span class="font-weight-bold">Total (ZAR)</span>
-                        <strong>{{order.totalAmount | currency:'R'}}</strong>
-                    </li>
-                </ul>
+                            <span class="">{{orderItem.price * orderItem.quantity | currency:'R'}}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between lh-condensed">
+                            <div>
+                                <div class="my-0">Delivery &amp; Service Fee</div>
+                            </div>
+                            <span class="" *ngIf="order.freeDelivery">{{order.serviceFee | currency:'R'}}</span>
+                            <span class="" *ngIf="!order.freeDelivery">{{order.shippingData.fee + order.serviceFee | currency:'R'}}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between total-row">
+                            <span class="font-weight-bold">Total (ZAR)</span>
+                            <strong>{{order.totalAmount | currency:'R'}}</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div *ngIf="redirectRef" class="row mt-2 mb-2">
+                <div class="col-md-6 mx-auto text-center">
+                    <button class="btn button-dark w-100" (click)="continue()">Continue</button>
+                </div>
             </div>
         </div>
-        <div *ngIf="redirectRef" class="row mt-2 mb-2">
-            <div class="col-md-6 mx-auto text-center">
-                <button class="btn button-dark w-100" (click)="continue()">Continue</button>
-            </div>
+    </div>
+
+    <!-- ── STATE: DELAYED ───────────────────────────────────────────────── -->
+    <!-- Uses brand gold (--btn-bg-color) for icon and badge — pending, not an error. -->
+    <div *ngIf="paymentState === 'DELAYED'"
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
+
+        <div class="state-icon-circle state-icon-circle--pending mb-3">
+            <i class="material-icons state-icon">schedule</i>
         </div>
+
+        <h4 class="text-center mb-2">We're confirming your payment</h4>
+
+        <p class="text-center mb-3">
+            Your tip was processed by Yoco. We're waiting for our payment system to confirm it.
+            {{messengerName}} will be notified once it's done &mdash; no action needed from you.
+        </p>
+
+        <div class="state-badge state-badge--pending mb-3">Do not pay again.</div>
+
+        <small *ngIf="order" class="text-muted text-center mb-3 d-block">Ref: {{order.id}}</small>
+
+        <button class="btn btn-outline-secondary state-action-btn" (click)="closeWindow()">
+            Close this window
+        </button>
+    </div>
+
+    <!-- ── STATE: NETWORK_ERROR ─────────────────────────────────────────── -->
+    <!-- Uses existing red pattern (.error { color: red }) for icon and Try again. -->
+    <div *ngIf="paymentState === 'NETWORK_ERROR'"
+         class="state-panel d-flex flex-column align-items-center justify-content-center py-4 px-3">
+
+        <div class="state-icon-circle state-icon-circle--error mb-3">
+            <i class="material-icons state-icon">warning</i>
+        </div>
+
+        <h4 class="text-center mb-2">We couldn't check your status</h4>
+
+        <p class="text-center mb-3">
+            We weren't able to confirm your payment. If Yoco charged your card, don't pay again &mdash;
+            {{messengerName}} will be notified separately.
+            Contact iZinga if you don't hear back within 10 minutes.
+        </p>
+
+        <small *ngIf="order" class="text-muted text-center mb-3 d-block">Ref: {{order.id}}</small>
+
+        <button class="btn btn-danger state-action-btn mb-2" (click)="tryAgain()">Try again</button>
+
+        <a href="mailto:hello@curiousoft.dev"
+           class="btn btn-outline-secondary state-action-btn">Get help</a>
     </div>
 </div>
