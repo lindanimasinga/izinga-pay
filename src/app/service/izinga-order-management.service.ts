@@ -109,12 +109,7 @@ export class IzingaOrderManagementService {
 
   getCustomerByPhoneNumber(mobileNumber: string): Observable<UserProfile> {
     return this.http
-        .get<UserProfile>(`${environment.izingaUrl}/user/${mobileNumber}`, {headers: this.headers})
-        .pipe(
-          catchError((error: HttpErrorResponse) => {
-            this.storage.errorMessage = error.error.message
-            return throwError(error)
-          }))
+        .get<UserProfile>(`${environment.izingaUrl}/user/${mobileNumber}`, {headers: this.headers});
   }
 
   getLinkedUserToCard(cardId: string): Observable<UserCardLink>  {
