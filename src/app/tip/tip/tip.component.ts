@@ -9,6 +9,7 @@ import { UserProfile } from 'src/app/model/userProfile';
 import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
 import { StorageService } from 'src/app/service/storage-service.service';
 import { environment } from 'src/environments/environment';
+import { tipPayerId } from 'src/app/config/runtime-config';
 
 @Component({
   selector: 'app-tip',
@@ -113,7 +114,7 @@ export class TipComponent {
           }
         ]
       },
-      customerId: "8dLhP4Y4bfPUwVIMedD5An4P59d2",
+      customerId: tipPayerId,
       shippingData: {
         fromAddress: this.tippingStore.name,
         toAddress: this.messanger.name,
