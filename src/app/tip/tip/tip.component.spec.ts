@@ -76,6 +76,97 @@ describe('TipComponent', () => {
     );
   });
 
+  describe('tipAmount default and isValidAmount guard', () => {
+
+    it('tipAmount starts as null so the input renders empty', () => {
+      // A fresh component should not pre-fill with 0
+      expect(component.tipAmount).toBeNull();
+    });
+
+    it('isValidAmount returns false for null amount', () => {
+      component.tipAmount = null;
+      expect(component.isValidAmount).toBeFalse();
+    });
+
+    it('isValidAmount returns false for 9 (below minimum)', () => {
+      component.tipAmount = 9;
+      expect(component.isValidAmount).toBeFalse();
+    });
+
+    it('isValidAmount returns false for 3001 (above maximum)', () => {
+      component.tipAmount = 3001;
+      expect(component.isValidAmount).toBeFalse();
+    });
+
+    it('isValidAmount returns true for 10 (minimum boundary)', () => {
+      component.tipAmount = 10;
+      expect(component.isValidAmount).toBeTrue();
+    });
+
+    it('isValidAmount returns true for 3000 (maximum boundary)', () => {
+      component.tipAmount = 3000;
+      expect(component.isValidAmount).toBeTrue();
+    });
+
+    it('startYocoPayment() should not call startOrder when tipAmount is null', () => {
+      component.tipAmount = null;
+      component.startYocoPayment();
+      expect(izingaServiceSpy.startOrder).not.toHaveBeenCalled();
+    });
+
+    it('startYocoPayment() should not call startOrder when tipAmount is below 10', () => {
+      component.tipAmount = 5;
+      component.startYocoPayment();
+      expect(izingaServiceSpy.startOrder).not.toHaveBeenCalled();
+    });
+
+    it('startYocoPayment() should not call startOrder when tipAmount is above 3000', () => {
+      component.tipAmount = 5000;
+      component.startYocoPayment();
+      expect(izingaServiceSpy.startOrder).not.toHaveBeenCalled();
+    });
+
+  });
+
+  describe('startYocoPayment() error handling', () => {
+
+    beforeEach(() => {
+      component.tippingStore = {
+        id: 'store-123',
+        name: 'iZinga Tip Store',
+        stockList: [{ name: 'Tip', images: ['https://example.com/img.jpg'] }]
+      } as any;
+      component.messanger = { id: 'messenger-456', name: 'John Doe' } as any;
+      component.tipAmount = 50;
+    });
+
+    it('should set storage.errorMessage to the server message when startOrder fails with a message', () => {
+      const serverError = new HttpErrorResponse({ status: 500, error: { message: 'Order limit reached' } });
+      izingaServiceSpy.startOrder.and.returnValue(throwError(serverError));
+
+      component.startYocoPayment();
+
+      expect(storageStub.errorMessage).toBe('Order limit reached');
+    });
+
+    it('should set a generic fallback when startOrder fails with an empty body (null error)', () => {
+      const networkError = new HttpErrorResponse({ status: 0, error: null });
+      izingaServiceSpy.startOrder.and.returnValue(throwError(networkError));
+
+      component.startYocoPayment();
+
+      expect(storageStub.errorMessage).toBe('Could not start your order. Please try again.');
+    });
+
+    it('should not throw when startOrder fails', () => {
+      const error = new HttpErrorResponse({ status: 503, error: null });
+      izingaServiceSpy.startOrder.and.returnValue(throwError(error));
+
+      expect(() => component.startYocoPayment()).not.toThrow();
+    });
+
+  });
+
   describe('lookupMessengerByMobile()', () => {
 
     it('should set messanger and clear lookupError on successful lookup', () => {
