@@ -621,12 +621,18 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
       .find((el: Element) => (el as HTMLElement).textContent.includes("This card isn't linked to anyone yet")) as HTMLElement | undefined;
     expect(noticePara).not.toBeUndefined('unlinked notice paragraph must render inside .card-body');
 
-    const link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
-    expect(link).not.toBeNull('secondary link to onboard.izinga.co.za must be present');
+    const link = fixture.debugElement.query(By.css('a.card-link-cta'));
+    expect(link).not.toBeNull('card-link-cta must be present');
+    expect(link.nativeElement.getAttribute('href')).toContain('earn.izinga.co.za');
     expect(link.nativeElement.getAttribute('target')).toBe('_blank');
     expect(link.nativeElement.getAttribute('rel')).toContain('noopener');
+    expect(link.nativeElement.getAttribute('rel')).toContain('noreferrer');
+    expect(link.nativeElement.getAttribute('aria-label')).toBe('Link my card — opens in a new tab');
+    expect(link.nativeElement.textContent).toContain('Link my card');
 
-    // R7: no navigation must have occurred (window.location.href still a test-runner URL)
+    // No element must reference onboard.izinga.co.za
+    expect(fixture.nativeElement.innerHTML).not.toContain('onboard.izinga.co.za');
+    // R7: no navigation must have occurred
     expect(window.location.href).not.toContain('onboard.izinga.co.za');
   }));
 
@@ -646,9 +652,11 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
 
     // R7: DOM assertion — notice must be inside .card-body
     const cardBody = fixture.debugElement.query(By.css('.card-body'));
-    const link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
-    expect(link).not.toBeNull('unlinked notice link must render for 404');
+    const link = fixture.debugElement.query(By.css('a.card-link-cta'));
+    expect(link).not.toBeNull('card-link-cta must render for 404');
+    expect(link.nativeElement.getAttribute('href')).toContain('earn.izinga.co.za');
     expect(cardBody.nativeElement.contains(link.nativeElement)).toBeTrue();
+    expect(fixture.nativeElement.innerHTML).not.toContain('onboard.izinga.co.za');
     expect(window.location.href).not.toContain('onboard.izinga.co.za');
   }));
 
@@ -667,9 +675,11 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
 
     // R7: DOM assertion — notice must be inside .card-body
     const cardBody = fixture.debugElement.query(By.css('.card-body'));
-    const link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
-    expect(link).not.toBeNull('unlinked notice link must render for 410');
+    const link = fixture.debugElement.query(By.css('a.card-link-cta'));
+    expect(link).not.toBeNull('card-link-cta must render for 410');
+    expect(link.nativeElement.getAttribute('href')).toContain('earn.izinga.co.za');
     expect(cardBody.nativeElement.contains(link.nativeElement)).toBeTrue();
+    expect(fixture.nativeElement.innerHTML).not.toContain('onboard.izinga.co.za');
   }));
 
   it('other error response → messengerLookupError set, cardUnlinked stays false', fakeAsync(async () => {
@@ -759,8 +769,8 @@ describe('TipComponent — Fix 2 (notices clear on messenger load)', () => {
     fixture.detectChanges();
 
     // Notice link must render
-    let link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
-    expect(link).not.toBeNull('link must render when cardUnlinked=true and messanger=null');
+    let link = fixture.debugElement.query(By.css('a.card-link-cta'));
+    expect(link).not.toBeNull('card-link-cta must render when cardUnlinked=true and messanger=null');
 
     // Now a messenger loads
     component.messanger = { id: 'u1', name: 'Jane' } as any;
@@ -768,8 +778,8 @@ describe('TipComponent — Fix 2 (notices clear on messenger load)', () => {
     tick();
     fixture.detectChanges();
 
-    link = fixture.debugElement.query(By.css('a[href*="onboard.izinga.co.za"]'));
-    expect(link).toBeNull('link must disappear once messanger is set');
+    link = fixture.debugElement.query(By.css('a.card-link-cta'));
+    expect(link).toBeNull('card-link-cta must disappear once messanger is set');
   }));
 
   it('Fix 2 DOM: messengerLookupError notice disappears once messanger is set', fakeAsync(() => {
@@ -890,6 +900,107 @@ describe('TipComponent — R6 (fallback guard)', () => {
     component.onMessengerImageError(event);
     expect(imgEl.src).toBe(srcBefore);
   });
+});
+
+// ── linkMyCardHref getter ─────────────────────────────────────────────────────────────────
+
+describe('TipComponent — linkMyCardHref getter', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('returns plain earn URL when cardId is absent', () => {
+    component.cardId = undefined;
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('returns plain earn URL when cardId is empty string', () => {
+    component.cardId = '';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('returns plain earn URL when cardId fails the 5-char regex (too long)', () => {
+    component.cardId = 'QR-001';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('returns plain earn URL when cardId fails the 5-char regex (contains hyphen)', () => {
+    component.cardId = 'AB-12';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('appends uppercased code when cardId is exactly 5 alphanumeric chars (lowercase input)', () => {
+    component.cardId = 'ab123';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/?linkCode=AB123');
+  });
+
+  it('appends uppercased code when cardId is exactly 5 alphanumeric chars (already uppercase)', () => {
+    component.cardId = 'XY7Z2';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/?linkCode=XY7Z2');
+  });
+
+  it('appends uppercased code when cardId is all digits', () => {
+    component.cardId = '12345';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/?linkCode=12345');
+  });
+
+  // Reviewer notes — whitespace and length edge-cases
+  it('returns plain earn URL when cardId has a leading space (" ab12")', () => {
+    component.cardId = ' ab12';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('returns plain earn URL when cardId has an internal space ("ab 12")', () => {
+    component.cardId = 'ab 12';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('returns plain earn URL when cardId is 4 chars ("AB12")', () => {
+    component.cardId = 'AB12';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  // Reviewer note — template binding: route linkCode drives the rendered href
+  it('template: route linkCode "abc12" → rendered href equals earn URL with uppercased code', fakeAsync(() => {
+    component.cardId = 'abc12';
+    component.cardUnlinked = true;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const link = fixture.debugElement.query(By.css('a.card-link-cta'));
+    expect(link).not.toBeNull('card-link-cta must render when cardUnlinked is true');
+    expect(link.nativeElement.getAttribute('href'))
+      .toBe('https://earn.izinga.co.za/?linkCode=ABC12');
+  }));
 });
 
 // ── HTTP integration tests (real IzingaOrderManagementService + HttpClientTestingModule) ──
