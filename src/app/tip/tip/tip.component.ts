@@ -113,7 +113,7 @@ export class TipComponent {
           }
         ]
       },
-      customerId: "8dLhP4Y4bfPUwVIMedD5An4P59d2",
+      customerId: environment.tipPayerId,
       shippingData: {
         fromAddress: this.tippingStore.name,
         toAddress: this.messanger.name,
