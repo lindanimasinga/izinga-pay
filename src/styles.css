@@ -27,10 +27,6 @@
     background-position: center;
 }
 
-input {
-    width: 200px !important;
-}
-
 .page-header {
     color: var(--text-color) !important;
 }
@@ -53,6 +49,41 @@ input {
 .bg-dark {
     background-color: var(--btn-bg-color) !important;
     color: white !important;
+}
+
+/* ── Gold button hover / focus / active states (Fix 2) ───────────────────── */
+/* Bootstrap's bg-variant mixin generates:                                     */
+/*   button.bg-dark:hover, button.bg-dark:focus { background-color:#1d2124 !important } */
+/* Specificity = element(1) + class(10) + pseudo(10) = 21.                    */
+/* Our overrides add :not(:disabled), raising specificity to 31 — they win    */
+/* at the same cascade position because styles.css loads after Bootstrap.      */
+/*                                                                              */
+/* Hover/active: brightness(.92) on gold #a17131 → ~#966929 — stays on-brand. */
+/* Active (finger-lifted on touch): brightness(.85) confirms the press.        */
+/*                                                                              */
+/* Focus ring: double box-shadow —                                             */
+/*   inner 3px: var(--bkg-card-color) separates ring from button edge          */
+/*   outer 3px: var(--btn-bg-color) gold                                       */
+/* Gold vs light card (#fff):   3.86:1 ≥ 3:1 ✓                               */
+/* Gold vs dark card (#2D2D2D): 3.40:1 ≥ 3:1 ✓                               */
+/*                                                                              */
+/* :not(:disabled) keeps Bootstrap's opacity/cursor treatment for disabled    */
+/* buttons unchanged — they never respond to hover/focus/active.               */
+button.bg-dark:hover:not(:disabled) {
+    background-color: var(--btn-bg-color) !important;
+    filter: brightness(.92);
+}
+
+button.bg-dark:focus:not(:disabled) {
+    background-color: var(--btn-bg-color) !important;
+    /* R5: no brightness filter on focus — the unfiltered gold ring stays at full contrast */
+    box-shadow: 0 0 0 3px var(--bkg-card-color), 0 0 0 6px var(--btn-bg-color);
+    outline: none;
+}
+
+button.bg-dark:active:not(:disabled) {
+    background-color: var(--btn-bg-color) !important;
+    filter: brightness(.85);
 }
 
 .button-dark {
@@ -129,6 +160,17 @@ footer * {
     color: var(--footer-text-color);
 }
 
+/* ── Footer link tap targets (mobile-web-ux: ≥44px) ───────────────────── */
+/* Below 768px footer <a> tags get a minimum 44px height so they are       */
+/* comfortably tappable on touch devices without layout changes at desktop. */
+@media (max-width: 767.98px) {
+    footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
 html, body {
     height: 100%;
 }
@@ -192,8 +234,16 @@ body.dark-theme {
     --btn-txt-color: rgb(46, 43, 43);
     --btn-bg-color: #a17131;
     --btn-pill-color: rgb(11, 88, 160);
-    --bkg-logo: url('/assets/images/izinga-logo.png')
+    --bkg-logo: url('/assets/images/izinga-logo.png');
+    /* Fix 4: lighter red for ≥4.5:1 contrast on dark card (#2D2D2D)   */
+    /* #FF6B6B on #2D2D2D = 4.96:1 ✓  (Bootstrap #dc3545 = 3.05:1 ✗) */
+    --error-text-color: #FF6B6B;
   }
+
+/* Fix 4: override Bootstrap .text-danger in dark theme only */
+body.dark-theme .text-danger {
+    color: var(--error-text-color) !important;
+}
 
 
 

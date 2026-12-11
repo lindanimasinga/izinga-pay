@@ -20,6 +20,10 @@ export class TipComponent {
   messanger: UserProfile
   messangerId: string
   cardId: string
+  /** Set when a messengerId / linkCode lookup fails; shown above the search card. */
+  messengerLookupError: string;
+  /** True when the linkCode resolves to a card that exists but is not yet linked to anyone. */
+  cardUnlinked = false;
   /** null so the number input starts empty rather than showing 0. */
   tipAmount: number = null
   tippingStore: StoreProfile
@@ -46,11 +50,28 @@ export class TipComponent {
         this.getCustomer(this.messangerId)
       } else if (this.cardId) {
         this.izingaService.getLinkedUserToCard(this.cardId)
-        .subscribe(mssg => {
-            if(mssg) {
-              this.messangerId = mssg.userId 
-              this.getCustomer(mssg.userId)
-            } else window.location.href = 'https://onboard.izinga.co.za'
+        .subscribe({
+            next: (mssg) => {
+              if(mssg) {
+                this.messangerId = mssg.userId;
+                this.getCustomer(mssg.userId);
+              } else {
+                // Card exists in the system but has no linked user yet.
+                // Do NOT redirect to onboard.izinga.co.za — that is a driver sign-up
+                // site, not a tipping customer destination.  Show an inline notice
+                // instead so the customer can search by phone number.
+                this.cardUnlinked = true;
+              }
+            },
+            error: (err: any) => {
+              const status = err?.status;
+              if (status === 404 || status === 410) {
+                // Card not found — treat as unlinked
+                this.cardUnlinked = true;
+              } else {
+                this.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+              }
+            }
         })
       } else {
         console.error("No user Id or cardId provided")
@@ -106,6 +127,12 @@ export class TipComponent {
       .subscribe({
         next: (createdOrder) => {
           console.log("Tipping Order initiated... Redirecting to payment screen")
+          // Persist messenger name so the success screen can personalise the message
+          // without an extra profile fetch.  Wrapped in try/catch: private-mode
+          // browsers and storage-full errors must not break the payment redirect.
+          try {
+            sessionStorage.setItem(`messenger-${createdOrder.id}`, this.messanger.name);
+          } catch (_) { /* storage unavailable — success screen falls back gracefully */ }
           this.router.navigate([''], { queryParams: {"TransactionReference": createdOrder.id, "status": "init", "type": "yoco", "callback": window.location.origin} })
         },
         error: (err: HttpErrorResponse) => {
@@ -116,7 +143,38 @@ export class TipComponent {
 
   getCustomer(messangerId: string) {
     this.izingaService.getCustomerById(messangerId)
-          .subscribe(mssg => this.messanger = mssg)
+        .subscribe({
+          next: (mssg) => {
+            this.messanger = mssg;
+            // Fix 2: clear both notice flags so neither lingers once a messenger is loaded
+            this.cardUnlinked = false;
+            this.messengerLookupError = null;
+          },
+          error: () => {
+            this.messengerLookupError = "We couldn't find that messenger. Search by phone number instead.";
+          }
+        });
+  }
+
+  /** Fix 3: Enter on the phone field — marks touched, triggers lookup only when valid. */
+  onMobileEnter(input: NgModel) {
+    input.control.markAsTouched();
+    if (input.valid) {
+      this.lookupMessengerByMobile();
+    }
+  }
+
+  /** Fix 6 / R6: Image (error) handler — replace broken messenger photo with the default avatar.
+   *  Guards against an infinite loop: if the fallback asset itself fails to load,
+   *  the browser fires (error) again.  We only swap when the current src is NOT
+   *  already the resolved fallback URL.
+   */
+  onMessengerImageError(event: any) {
+    const fallback = 'assets/images/ai-2.jpg';
+    const img = event.target as HTMLImageElement;
+    if (img.src !== window.location.origin + '/' + fallback) {
+      img.src = fallback;
+    }
   }
 
   lookupMessengerByMobile() {
@@ -129,7 +187,10 @@ export class TipComponent {
       .subscribe({
         next: (mssg) => {
           if(mssg) {
-            this.messanger = mssg
+            this.messanger = mssg;
+            // Fix 2: clear notice flags so neither lingers once a messenger is loaded
+            this.cardUnlinked = false;
+            this.messengerLookupError = null;
           } else {
             this.lookupError = "No user found with that mobile number. Please check and try again."
           }
