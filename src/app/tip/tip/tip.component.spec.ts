@@ -626,6 +626,7 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
     expect(link.nativeElement.getAttribute('href')).toContain('earn.izinga.co.za');
     expect(link.nativeElement.getAttribute('target')).toBe('_blank');
     expect(link.nativeElement.getAttribute('rel')).toContain('noopener');
+    expect(link.nativeElement.getAttribute('rel')).toContain('noreferrer');
     expect(link.nativeElement.getAttribute('aria-label')).toBe('Link my card — opens in a new tab');
     expect(link.nativeElement.textContent).toContain('Link my card');
 
@@ -970,6 +971,36 @@ describe('TipComponent — linkMyCardHref getter', () => {
     component.cardId = '12345';
     expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/?linkCode=12345');
   });
+
+  // Reviewer notes — whitespace and length edge-cases
+  it('returns plain earn URL when cardId has a leading space (" ab12")', () => {
+    component.cardId = ' ab12';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('returns plain earn URL when cardId has an internal space ("ab 12")', () => {
+    component.cardId = 'ab 12';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  it('returns plain earn URL when cardId is 4 chars ("AB12")', () => {
+    component.cardId = 'AB12';
+    expect(component.linkMyCardHref).toBe('https://earn.izinga.co.za/');
+  });
+
+  // Reviewer note — template binding: route linkCode drives the rendered href
+  it('template: route linkCode "abc12" → rendered href equals earn URL with uppercased code', fakeAsync(() => {
+    component.cardId = 'abc12';
+    component.cardUnlinked = true;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const link = fixture.debugElement.query(By.css('a.card-link-cta'));
+    expect(link).not.toBeNull('card-link-cta must render when cardUnlinked is true');
+    expect(link.nativeElement.getAttribute('href'))
+      .toBe('https://earn.izinga.co.za/?linkCode=ABC12');
+  }));
 });
 
 // ── HTTP integration tests (real IzingaOrderManagementService + HttpClientTestingModule) ──
