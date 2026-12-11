@@ -36,8 +36,11 @@
                             <!-- Fix A: unlinked / not-found card notice (inside card, card text colour) -->
                             <div *ngIf="cardUnlinked && !messanger" class="mb-3">
                                 <p class="mb-1">This card isn't linked to anyone yet. Search by phone number instead.</p>
-                                <a href="https://onboard.izinga.co.za" target="_blank" rel="noopener noreferrer"
-                                   class="card-link-notice">Is this your card? Link it at onboard.izinga.co.za</a>
+                                <a [href]="linkMyCardHref"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   aria-label="Link my card — opens in a new tab"
+                                   class="card-link-cta">Link my card <i class="material-icons" aria-hidden="true" style="font-size:14px;vertical-align:middle;margin-left:4px;">open_in_new</i></a>
                             </div>
                             <!-- messengerLookupError notice (inside card, card text colour) -->
                             <div *ngIf="messengerLookupError && !messanger" class="mb-3">{{messengerLookupError}}</div>

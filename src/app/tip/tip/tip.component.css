@@ -40,19 +40,38 @@ h2 , h3 {
     width: 100%;
 }
 
-/* ≥44 px tap target for the unlinked-card secondary link (Fix 1) */
-/* Uses card text colour (--text-color) for ≥4.5:1 contrast in both themes:  */
-/*   light: #515151 on #ffffff  = 8.06:1 ✓                                   */
-/*   dark:  #eeeeee on #2D2D2D = 11.86:1 ✓                                   */
-.card-link-notice {
+/* CTA link for unlinked QR card — block-centred, outlined, ≥44 px tap target */
+/* Text contrast (--text-color on card background):                            */
+/*   light: #515151 on #ffffff  = 8.06:1 ✓                                    */
+/*   dark:  #eeeeee on #2D2D2D = 11.86:1 ✓                                    */
+/* Hover: only border shifts to gold (--btn-bg-color); text stays --text-color */
+.card-link-cta {
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: fit-content;
+    margin: 8px auto 16px;
     min-height: 44px;
-    text-decoration: underline !important;
+    padding: 10px 20px;
+    font-size: 0.875rem;
+    font-weight: 400;
+    border: 1px solid var(--text-color);
     color: var(--text-color) !important;
+    background: transparent;
+    border-radius: 0;
+    text-align: center;
+    text-decoration: none !important;
 }
-.card-link-notice:hover,
-.card-link-notice:active {
+.card-link-cta:hover,
+.card-link-cta:active {
+    border-color: var(--btn-bg-color);
     color: var(--text-color) !important;
-    text-decoration: underline !important;
+    text-decoration: none !important;
+}
+.card-link-cta:active {
+    opacity: .85;
+}
+.card-link-cta:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 2px;
 }
