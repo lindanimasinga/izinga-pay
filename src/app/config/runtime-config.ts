@@ -1,13 +1,14 @@
 /**
- * Runtime configuration values that derive from environment.production.
+ * Runtime configuration values derived from environment.production.
  *
- * The production deploy secrets (ENVIRONMENT_PROD_TS / ENVIRONMENT_TS, last
- * updated 12 Oct 2024) contain only the `production` flag and must not be
- * edited for this release. tipPayerId and yocoProcessingMode are therefore
- * resolved from that flag instead of from secret-managed environment keys.
+ * The environment files are gitignored and written at deploy time from the
+ * GitHub secrets ENVIRONMENT_PROD_TS / ENVIRONMENT_TS, so every new
+ * environment key means editing both secrets by hand. To keep this release
+ * free of secret changes, tipPayerId and yocoProcessingMode are derived from
+ * the existing `production` flag instead of new environment keys.
  *
- * Caveat: any future non-production build compiled with production: true
- * would receive the production values.
+ * Caveat: a non-production build compiled with production: true would
+ * receive the production values.
  */
 import { environment } from 'src/environments/environment';
 
