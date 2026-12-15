@@ -22,6 +22,7 @@
     max-width: 420px;
     margin-left: auto;
     margin-right: auto;
+    font-family: inherit;
 }
 
 .total-row {
@@ -85,11 +86,11 @@
 }
 
 /* ── Shared action buttons (DELAYED / NETWORK_ERROR) ─────────────────────── */
-
+/* min-height removed — .iz-btn-primary provides 54px and .iz-btn-secondary 44px.
+   This class's only job is to cap the width at 320px on wide viewports.      */
 .state-action-btn {
     width: 100%;
     max-width: 320px;
-    min-height: 48px;   /* ≥44px touch target per mobile-web-ux checklist */
 }
 
 /* ── Siyabonga rotating-word hero (CONFIRMED state) ──────────────────────── */
@@ -184,38 +185,9 @@
     color: var(--text-color) !important;
 }
 
-/* ── Outline button border and contrast (Fix 3) ─────────────────────────────── */
-/* Root cause: styles.css global .btn { border: none } zeroes all button borders */
-/* app-wide.  Bootstrap .btn-outline-secondary only sets border-color (never     */
-/* border-width/style), so the global reset always wins.                         */
-/* Covers both the <button> (DELAYED 'Close this window') and the <a>            */
-/* (NETWORK_ERROR 'Get help') that share this class.                             */
-/*                                                                                */
-/* Border approach: inset box-shadow instead of border-width/style.             */
-/* Adding border-width on a height:auto button pushes box-model height up 2px   */
-/* (even with box-sizing:border-box, which only applies when height is explicit).*/
-/* An inset box-shadow is purely visual — it never affects the box model — so    */
-/* both outline and filled buttons render at exactly the same height.            */
-/*                                                                                */
-/* Colour rationale (applies to both themes via var()):                          */
-/*  Light: var(--text-color) = #515151 on #eee  → ~6.8:1  PASS                  */
-/*  Dark:  var(--text-color) = #eee    on #212121 → ~13:1  PASS                  */
-/*                                                                                */
-/* :host-context is not used here.  var(--text-color) already resolves          */
-/* per-theme through custom-property inheritance from body / body.dark-theme,    */
-/* so one base rule covers both themes without any dark-theme guard.             */
-/* The view-encapsulated selector (.btn-outline-secondary[_ngcontent-X]) wins    */
-/* on specificity over Bootstrap's global .btn-outline-secondary.                */
-.btn-outline-secondary {
-    box-shadow: inset 0 0 0 1px var(--text-color);
-    color: var(--text-color) !important;
-    border-color: var(--text-color) !important;
-}
-
-.btn-outline-secondary:hover,
-.btn-outline-secondary:focus {
-    color: var(--bkg-color) !important;
-    background-color: var(--text-color) !important;
-    border-color: var(--text-color) !important;
-    box-shadow: inset 0 0 0 1px var(--bkg-color);
-}
+/*
+ * .btn-outline-secondary overrides removed — PAY-RESKIN-01.
+ * "Close this window" (DELAYED) and "Get help" (NETWORK_ERROR) now use
+ * .iz-btn-secondary defined in src/styles.css, which natively carries the
+ * correct border, colour and hover treatment in both themes.
+ */

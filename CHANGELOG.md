@@ -55,3 +55,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Bottom sheet — `openFeeExplainer`, `closeFeeExplainer`, scrim click, Escape.
 - `isProcessing` guard — double-tap prevention.
 - OWQ-01 regression — "withdrawal" absent from rendered DOM in both states.
+
+### Changed — PAY-RESKIN-01
+
+#### Global design language applied across all screens
+
+- **Font**: replaced Roboto (Google Fonts) + self-hosted Catamaran `@font-face`
+  declarations with a single Google Fonts import covering Catamaran
+  wght@400;600;700;800. All four weights now load correctly; previously
+  only ~500 and 600 were available locally, so the browser synthesised
+  missing weights.
+- **Global `.iz-*` class system** promoted to `src/styles.css`:
+  - `.iz-label` — 11 px / 700 / uppercase / 0.07 em tracking / opacity 0.75;
+    replaces `h4.card-title` section headings across all screens.
+  - `.iz-btn-primary` — min-height 54 px / 17 px / 700 / border-radius 10 px /
+    gold `var(--btn-bg-color)` background; replaces all Bootstrap
+    `btn btn-lg btn-block btn-primary bg-dark` patterns.
+  - `.iz-btn-primary--danger` — red `#cc2222` variant for destructive CTAs
+    (Screen G "Try again").
+  - `.iz-btn-secondary` — min-height 44 px / 15 px / 600 / `1.5px solid
+    var(--text-color)` outline; replaces `.btn-outline-secondary` patterns.
+  - `.iz-info-btn` / `.iz-info-glyph` — fee explainer trigger button.
+  - `.iz-sheet-scrim`, `.iz-sheet`, `.iz-sheet-drag`, `.iz-sheet-header`,
+    `.iz-sheet-title`, `.iz-sheet-close`, `.iz-sheet-body` — bottom-sheet
+    pattern shared between tip and future screens.
+  - `@keyframes iz-slide-up` — shared entrance animation.
+  - `.iz-secure-line` — "Secured by Yoco" line beneath CTA buttons.
+  - `:focus-visible` — 2 px gold outline on all focusable elements.
+- **`src/app/tip/tip/tip.component.html`**: migrated all component-local button,
+  secure-line, info-button, and bottom-sheet class names to global `.iz-*`
+  equivalents; label elements migrated to `.iz-label`.
+- **`src/app/tip/tip/tip.component.css`**: removed `.tip-pay-btn`,
+  `.tip-secure-line`, `.tip-fee-info-btn`, `.tip-fee-info-glyph`,
+  `.tip-fee-scrim`, `.tip-fee-sheet`, `@keyframes tip-slide-up`, and all sheet
+  sub-classes — all promoted to `styles.css`.
+- **`src/app/pay/pay.component.html`**: `h4.card-title` section headings
+  ("Payment Details", "Order Summary") migrated to `p.iz-label`.
+- **`src/app/yoco/yoco.component.html`**: "Apply Promo Code", "Pay Now", and
+  "Card On Delivery" buttons migrated from `btn btn-lg btn-block btn-primary
+  bg-dark shadow-sm` to `.iz-btn-primary`.
+- **`src/app/tip/sucess/sucess.component.html`**: reference label migrated to
+  `p.iz-label`; "Continue" button to `.iz-btn-primary`; "Close this window"
+  and "Get help" to `.iz-btn-secondary`; "Try again" to
+  `.iz-btn-primary.iz-btn-primary--danger`.
+- **`src/app/tip/sucess/sucess.component.css`**: removed Bootstrap
+  `.btn-outline-secondary` overrides (now dead); removed `min-height` from
+  `.state-action-btn` so `.iz-btn-primary`'s 54 px wins; added
+  `font-family: inherit` to `.state-panel`.

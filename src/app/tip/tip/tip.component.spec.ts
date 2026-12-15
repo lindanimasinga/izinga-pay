@@ -282,7 +282,7 @@ describe('TipComponent — template: Fix 1 (validation outside input-group)', ()
     fixture.detectChanges();
   });
 
-  it('phone validation message is a sibling of .input-group, not inside it', fakeAsync(() => {
+  it('phone validation message is a sibling of the input, not inside it (PAY-RESKIN-01: .input-group removed)', fakeAsync(() => {
     const inputEl = fixture.debugElement.query(By.css('[name="mobileNumber"]'));
     // Trigger an invalid value and touch state so the *ngIf validation block renders
     inputEl.nativeElement.value = '123';
@@ -292,16 +292,16 @@ describe('TipComponent — template: Fix 1 (validation outside input-group)', ()
     tick();
     fixture.detectChanges();
 
+    // .input-group wrapper was removed in PAY-RESKIN-01; input now uses .iz-input directly
     const inputGroup = fixture.debugElement.query(By.css('.input-group'));
-    expect(inputGroup).not.toBeNull('input-group must exist');
+    expect(inputGroup).toBeNull();  // .input-group must NOT exist — removed in PAY-RESKIN-01
 
-    // Validation must NOT appear inside the flex container
-    const errorInGroup = inputGroup.nativeElement.querySelector('.text-danger');
-    expect(errorInGroup).toBeNull('validation must NOT be inside .input-group');
+    // The input must carry the error class
+    expect(inputEl.nativeElement.classList.contains('iz-input--error')).toBeTrue();
 
-    // Validation must follow immediately after the input-group as a sibling
-    const siblingError = inputGroup.nativeElement.nextElementSibling as HTMLElement;
-    expect(siblingError).not.toBeNull('a sibling element must follow .input-group');
+    // Validation must follow as a sibling of the input (not inside it)
+    const siblingError = inputEl.nativeElement.nextElementSibling as HTMLElement;
+    expect(siblingError).not.toBeNull();
     expect(siblingError.classList.contains('text-danger')).toBeTrue();
   }));
 });
@@ -1609,6 +1609,7 @@ describe('TipComponent — custom amount and fee calculations', () => {
 
 describe('TipComponent — fee explainer bottom sheet', () => {
   let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
@@ -1634,7 +1635,7 @@ describe('TipComponent — fee explainer bottom sheet', () => {
         { provide: Router, useValue: { navigate: jasmine.createSpy() } }
       ]
     }).compileComponents();
-    const fixture = TestBed.createComponent(TipComponent);
+    fixture = TestBed.createComponent(TipComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
@@ -1654,22 +1655,38 @@ describe('TipComponent — fee explainer bottom sheet', () => {
     expect(component.showFeeExplainer).toBeFalse();
   });
 
-  it('onScrimClick closes sheet when target has tip-fee-scrim class', () => {
-    component.showFeeExplainer = true;
-    const scrimEl = document.createElement('div');
-    scrimEl.classList.add('tip-fee-scrim');
-    const event = { target: scrimEl } as unknown as MouseEvent;
-    component.onScrimClick(event);
-    expect(component.showFeeExplainer).toBeFalse();
-  });
+  it('tapping the real .iz-sheet-scrim element closes the sheet (PAY-RESKIN-01: target===currentTarget)', fakeAsync(() => {
+    // Open the sheet so the scrim is rendered
+    component.openFeeExplainer();
+    fixture.detectChanges();
+    tick(50);
 
-  it('onScrimClick does NOT close sheet when target is a child of the scrim', () => {
-    component.showFeeExplainer = true;
-    const childEl = document.createElement('div');   // child, no tip-fee-scrim class
-    const event = { target: childEl } as unknown as MouseEvent;
-    component.onScrimClick(event);
-    expect(component.showFeeExplainer).toBeTrue();
-  });
+    const scrimDe = fixture.debugElement.query(By.css('.iz-sheet-scrim'));
+    expect(scrimDe).not.toBeNull();  // scrim must be in DOM when sheet is open
+
+    // Click the scrim element itself (target === currentTarget)
+    scrimDe.nativeElement.click();
+    fixture.detectChanges();
+    tick(50);
+
+    expect(component.showFeeExplainer).toBeFalse();  // sheet must close when scrim is clicked
+  }));
+
+  it('tapping inside the .iz-sheet body does NOT close the sheet', fakeAsync(() => {
+    component.openFeeExplainer();
+    fixture.detectChanges();
+    tick(50);
+
+    // Click the inner sheet panel (bubbles up to scrim, but target !== currentTarget)
+    const sheetDe = fixture.debugElement.query(By.css('.iz-sheet'));
+    expect(sheetDe).not.toBeNull();  // sheet panel must be in DOM
+
+    sheetDe.nativeElement.click();
+    fixture.detectChanges();
+    tick(50);
+
+    expect(component.showFeeExplainer).toBeTrue();  // sheet must stay open when inner body is clicked
+  }));
 
   it('onDocumentEscape closes sheet when showFeeExplainer is true', () => {
     component.showFeeExplainer = true;
