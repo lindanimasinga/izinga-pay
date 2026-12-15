@@ -89,11 +89,12 @@
                             <!-- Amount readout pill ─────────────────────────── -->
                             <div class="tip-amount-readout-wrap">
                                 <div class="tip-amount-readout"
+                                     [class.tip-amount-readout--invalid]="customAmountTouched && isCustomAmountInvalid"
                                      role="status"
                                      aria-live="polite"
                                      aria-label="Tip amount">
                                     <span class="tip-amount-currency">R</span>
-                                    <span class="tip-amount-value">{{tipAmount || 0}}</span>
+                                    <span class="tip-amount-value">{{displayAmount}}</span>
                                 </div>
                                 <div class="tip-amount-subtext" *ngIf="!isAboveSliderMax">slide or tap a quick amount below</div>
                                 <div class="tip-amount-subtext" *ngIf="isAboveSliderMax">custom amount entered above</div>
@@ -187,11 +188,11 @@
                                         <span class="tip-fee-info-glyph" aria-hidden="true">?</span>
                                     </button>
                                 </span>
-                                <span>R{{processingFee | number:'1.2-2'}}</span>
+                                <span>{{processingFeeText}}</span>
                             </div>
                             <div class="tip-total-row">
                                 <span>Total charged to card</span>
-                                <strong>R{{totalAmount | number:'1.2-2'}}</strong>
+                                <strong>{{totalAmountText}}</strong>
                             </div>
 
                         </div><!-- /tip form -->

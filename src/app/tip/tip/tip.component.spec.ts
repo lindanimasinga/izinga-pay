@@ -1493,6 +1493,118 @@ describe('TipComponent — custom amount and fee calculations', () => {
     component.customAmount = '5';
     expect(component.isPayDisabled).toBeTrue();
   });
+
+  // ── Stale-value regression + display getters ───────────────────────────────
+
+  it('onCustomAmountChange with out-of-range 5000 sets tipAmount to null', () => {
+    component.tipAmount = 50;
+    component.customAmount = '5000';
+    component.onCustomAmountChange();
+    expect(component.tipAmount).toBeNull();
+  });
+
+  it('onCustomAmountChange with below-range 5 sets tipAmount to null', () => {
+    component.tipAmount = 50;
+    component.customAmount = '5';
+    component.onCustomAmountChange();
+    expect(component.tipAmount).toBeNull();
+  });
+
+  it('stale-value regression: type 75, then 5000 — fee/total must not be R4.88/R79.88', () => {
+    // Establish a valid amount first
+    component.customAmount = '75';
+    component.onCustomAmountChange();
+    expect(component.tipAmount).toBe(75);
+
+    // Now type an out-of-range value
+    component.customAmount = '5000';
+    component.onCustomAmountChange();
+
+    // tipAmount must be cleared — no stale values
+    expect(component.tipAmount).toBeNull();
+    expect(component.processingFeeText).toBe('—');
+    expect(component.totalAmountText).toBe('—');
+  });
+
+  it('processingFeeText is "—" when tipAmount is null', () => {
+    component.tipAmount = null;
+    expect(component.processingFeeText).toBe('—');
+  });
+
+  it('processingFeeText is "R3.25" when tipAmount is 50', () => {
+    component.tipAmount = 50;
+    expect(component.processingFeeText).toBe('R3.25');
+  });
+
+  it('processingFeeText is "R4.88" when tipAmount is 75', () => {
+    component.tipAmount = 75;
+    expect(component.processingFeeText).toBe('R4.88');
+  });
+
+  it('totalAmountText is "—" when tipAmount is null', () => {
+    component.tipAmount = null;
+    expect(component.totalAmountText).toBe('—');
+  });
+
+  it('totalAmountText is "R53.25" when tipAmount is 50', () => {
+    component.tipAmount = 50;
+    expect(component.totalAmountText).toBe('R53.25');
+  });
+
+  it('totalAmountText is "R79.88" when tipAmount is 75', () => {
+    component.tipAmount = 75;
+    expect(component.totalAmountText).toBe('R79.88');
+  });
+
+  it('displayAmount shows the typed value when custom field has content (5000)', () => {
+    component.customAmount = '5000';
+    component.tipAmount = null;
+    expect(component.displayAmount).toBe('5000');
+  });
+
+  it('displayAmount shows "5" for custom input "5" (below range)', () => {
+    component.customAmount = '5';
+    expect(component.displayAmount).toBe('5');
+  });
+
+  it('displayAmount falls back to tipAmount when custom field is empty', () => {
+    component.customAmount = '';
+    component.tipAmount = 50;
+    expect(component.displayAmount).toBe('50');
+  });
+
+  it('displayAmount returns "0" when custom field is empty and tipAmount is null', () => {
+    component.customAmount = '';
+    component.tipAmount = null;
+    expect(component.displayAmount).toBe('0');
+  });
+
+  it('comma decimal separator: "52,5" → tipAmount = 52.5', () => {
+    component.customAmount = '52,5';
+    component.onCustomAmountChange();
+    expect(component.tipAmount).toBeCloseTo(52.5, 2);
+  });
+
+  it('comma decimal separator: "52,5" → isCustomAmountInvalid is false', () => {
+    component.customAmount = '52,5';
+    expect(component.isCustomAmountInvalid).toBeFalse();
+  });
+
+  it('comma decimal separator: "52,5" → processingFeeText is "R3.41"', () => {
+    component.customAmount = '52,5';
+    component.onCustomAmountChange();
+    expect(component.processingFeeText).toBe('R3.41');
+  });
+
+  it('onCustomAmountChange: tipAmount keeps exact typed value, slider rounds separately', () => {
+    // Coordinator spec: "Do NOT round typed amounts to R5. The slider position may round; the amount may not."
+    component.customAmount = '73';
+    component.onCustomAmountChange();
+    // tipAmount = exact 73, NOT rounded to 75
+    expect(component.tipAmount).toBe(73);
+    // slider value rounded to nearest step (5): 73 → 75
+    expect(component.sliderValue).toBe(75);
+  });
 });
 
 describe('TipComponent — fee explainer bottom sheet', () => {

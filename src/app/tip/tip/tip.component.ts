@@ -151,11 +151,48 @@ export class TipComponent implements OnInit {
   /**
    * True when the custom input contains text that is out of the allowed range.
    * Empty/blank → not invalid (slider drives instead).
+   * Comma is accepted as a decimal separator ("52,5" == 52.5).
    */
   get isCustomAmountInvalid(): boolean {
-    if (!this.customAmount || this.customAmount.trim() === '') return false;
-    const v = parseFloat(this.customAmount);
+    // Coerce to string: Angular's NumberValueAccessor assigns a number for input[type="number"]
+    const str = String(this.customAmount ?? '').trim().replace(',', '.');
+    if (!str) return false;
+    const v = parseFloat(str);
     return isNaN(v) || v < this.AMOUNT_MIN || v > this.AMOUNT_MAX;
+  }
+
+  /**
+   * Value shown in the amount readout pill.
+   * When the custom field has content, shows the typed value (even when invalid)
+   * so the user can see what they typed while the error message explains the issue.
+   * When the field is empty, shows tipAmount. Falls back to '0'.
+   */
+  get displayAmount(): string {
+    const str = String(this.customAmount ?? '').trim().replace(',', '.');
+    if (str !== '') {
+      const v = parseFloat(str);
+      if (!isNaN(v)) return parseFloat(v.toFixed(2)).toString();
+    }
+    if (this.tipAmount == null) return '0';
+    return parseFloat(this.tipAmount.toFixed(2)).toString();
+  }
+
+  /**
+   * Processing fee formatted for display.
+   * Shows '—' when tipAmount is null (invalid or not yet selected).
+   */
+  get processingFeeText(): string {
+    if (this.tipAmount == null) return '—';
+    return 'R' + (this.tipAmount * 0.065).toFixed(2);
+  }
+
+  /**
+   * Total charged to card formatted for display.
+   * Shows '—' when tipAmount is null (invalid or not yet selected).
+   */
+  get totalAmountText(): string {
+    if (this.tipAmount == null) return '—';
+    return 'R' + (this.tipAmount * 1.065).toFixed(2);
   }
 
   /** True when the Pay button should be disabled. */
@@ -269,10 +306,14 @@ export class TipComponent implements OnInit {
   /**
    * Custom amount input change handler.
    * Updates tipAmount and slider position on valid values.
-   * Flags invalid values to disable the pay button without updating tipAmount.
+   * Clears tipAmount (→ null) on invalid values so fee/total show '—' instead of
+   * stale numbers from the previous valid selection.
+   * Accepts comma as a decimal separator ("52,5" → 52.5).
    */
   onCustomAmountChange(): void {
-    if (!this.customAmount || this.customAmount.trim() === '') {
+    // Coerce to string: Angular's NumberValueAccessor assigns a number for input[type="number"]
+    const str = String(this.customAmount ?? '').trim().replace(',', '.');
+    if (!str) {
       // Field cleared: revert tip amount to current slider value
       this.tipAmount = this.sliderValue;
       this.isAboveSliderMax = false;
@@ -280,16 +321,17 @@ export class TipComponent implements OnInit {
       return;
     }
     this.customAmountTouched = true;
-    const v = parseFloat(this.customAmount);
-    if (isNaN(v)) return;
-    if (v < this.AMOUNT_MIN || v > this.AMOUNT_MAX) {
-      // Out of range — keep existing tipAmount, let isPayDisabled block payment
+    const v = parseFloat(str);
+    if (isNaN(v) || v < this.AMOUNT_MIN || v > this.AMOUNT_MAX) {
+      // Invalid or out of range: null-out tipAmount so processingFeeText/totalAmountText
+      // show '—' and the pay button stays disabled — no stale values remain.
+      this.tipAmount = null;
       return;
     }
     // Valid
     this.tipAmount = v;
     if (v <= this.SLIDER_MAX) {
-      // Round to nearest step and sync the slider
+      // Slider position snaps to nearest step; tipAmount keeps the exact typed value.
       const stepped = Math.round(v / this.SLIDER_STEP) * this.SLIDER_STEP;
       this.sliderValue = Math.max(this.SLIDER_MIN, Math.min(this.SLIDER_MAX, stepped));
       this.isAboveSliderMax = false;
