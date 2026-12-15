@@ -1784,3 +1784,87 @@ describe('TipComponent — OWQ-01: no "withdrawal" in template text', () => {
     expect(fixture.nativeElement.textContent.toLowerCase()).not.toContain('withdrawal');
   }));
 });
+
+// ── DOM-level tests: type=text custom amount input ─────────────────────────────
+// These tests simulate actual keystrokes via nativeElement.value + dispatchEvent
+// to verify that type=text does not mangle comma separators and that the format
+// guard rejects exponential notation, letters and double separators.
+
+describe('TipComponent — DOM-level custom amount (type=text, format guard)', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    // Render the tip form by providing a messenger
+    component.messanger = { name: 'Test Messenger', userId: 'dom-test' } as any;
+    fixture.detectChanges();
+  });
+
+  /** Sets nativeElement.value and fires an 'input' event (simulates real typing). */
+  function setInputValue(value: string): void {
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('.tip-custom-input');
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+  }
+
+  it('DOM: "52,5" → tipAmount ≈ 52.5, fee R3.41 (comma not mangled by type=text)', () => {
+    setInputValue('52,5');
+    expect(component.tipAmount).toBeCloseTo(52.5, 2);
+    expect(component.processingFeeText).toBe('R3.41');
+  });
+
+  it('DOM: "52.5" → tipAmount ≈ 52.5, fee R3.41', () => {
+    setInputValue('52.5');
+    expect(component.tipAmount).toBeCloseTo(52.5, 2);
+    expect(component.processingFeeText).toBe('R3.41');
+  });
+
+  it('DOM: "abc" → tipAmount null, fee "—" (letters rejected by format guard)', () => {
+    component.tipAmount = 50; // set a stale value first to prove it is cleared
+    setInputValue('abc');
+    expect(component.tipAmount).toBeNull();
+    expect(component.processingFeeText).toBe('—');
+  });
+
+  it('DOM: "1e3" → tipAmount null, fee "—" (exponential notation rejected)', () => {
+    component.tipAmount = 50;
+    setInputValue('1e3');
+    expect(component.tipAmount).toBeNull();
+    expect(component.processingFeeText).toBe('—');
+  });
+
+  it('DOM: "10,,5" → tipAmount null, fee "—" (double separator rejected)', () => {
+    component.tipAmount = 50;
+    setInputValue('10,,5');
+    expect(component.tipAmount).toBeNull();
+    expect(component.processingFeeText).toBe('—');
+  });
+});

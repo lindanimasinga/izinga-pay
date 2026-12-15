@@ -152,8 +152,9 @@
                                         <span class="tip-custom-currency" aria-hidden="true">R</span>
                                         <input class="form-control tip-custom-input"
                                                id="tip-amount-input"
-                                               type="number"
+                                               type="text"
                                                inputmode="decimal"
+                                               maxlength="7"
                                                name="tipAmount"
                                                [(ngModel)]="customAmount"
                                                #tipAmountInput="ngModel"
