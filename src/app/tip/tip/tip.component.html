@@ -4,10 +4,10 @@
     </div>
 
     <div class="container-fluid circle"></div>
-    <div class="contents pt-3 ">
+    <div class="contents pt-3">
         <div class="welcome">
             <div class="mb-3">
-                <h2 class="text-center mb-3">Send Tips & Payments</h2>
+                <h2 class="text-center mb-3">Send Tips &amp; Payments</h2>
                 <div class="d-flex justify-content-center">
                     <div class="d-flex justify-content-between tip-intro-block">
                         <div class="mb-3 d-flex justify-content-center mr-2 mr-sm-3 flex-shrink-0">
@@ -24,112 +24,221 @@
                     </div>
                 </div>
             </div>
-
         </div>
 
         <div class="row justify-content-center mb-5">
             <div class="col-12 col-sm-8 col-md-6 col-lg-4 mb-4">
                 <div class="card shadow-sm">
-                    <div class="card-body">
+                    <div class="card-body tip-card-body">
+
                         <h4 *ngIf="!messanger" class="card-title">Search By Phone Number</h4>
 
-                            <!-- Fix A: unlinked / not-found card notice (inside card, card text colour) -->
-                            <div *ngIf="cardUnlinked && !messanger" class="mb-3">
-                                <p class="mb-1">This card isn't linked to anyone yet. Search by phone number instead.</p>
-                                <a [href]="linkMyCardHref"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   aria-label="Link my card — opens in a new tab"
-                                   class="card-link-cta">Link my card <i class="material-icons" aria-hidden="true" style="font-size:14px;vertical-align:middle;margin-left:4px;">open_in_new</i></a>
-                            </div>
-                            <!-- messengerLookupError notice (inside card, card text colour) -->
-                            <div *ngIf="messengerLookupError && !messanger" class="mb-3">{{messengerLookupError}}</div>
+                        <!-- Fix A: unlinked / not-found card notice (inside card, card text colour) -->
+                        <div *ngIf="cardUnlinked && !messanger" class="mb-3">
+                            <p class="mb-1">This card isn't linked to anyone yet. Search by phone number instead.</p>
+                            <a [href]="linkMyCardHref"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               aria-label="Link my card — opens in a new tab"
+                               class="card-link-cta">Link my card <i class="material-icons" aria-hidden="true" style="font-size:14px;vertical-align:middle;margin-left:4px;">open_in_new</i></a>
+                        </div>
+                        <!-- messengerLookupError notice (inside card, card text colour) -->
+                        <div *ngIf="messengerLookupError && !messanger" class="mb-3">{{messengerLookupError}}</div>
 
-                            <!-- Ask for mobile number if messanger is missing -->
-                            <div *ngIf="!messanger" class="order-md-2 mb-0">
-                                <div class="mb-0">
-                                    <!-- Fix 1 + Fix 7: validation OUTSIDE input-group; <label for> with matching id -->
-                                    <div class="mb-3">
-                                        <label for="mobile-number-input" class="my-0 mb-2 d-block">Enter mobile number to tip:</label>
-                                        <div class="input-group">
-                                            <!-- Fix 3: keydown.enter → Look Up (guard in onMobileEnter) -->
-                                            <!-- Fix 7: id + autocomplete="tel" -->
-                                            <input class="form-control" id="mobile-number-input"
-                                                aria-describedby="basic-addon1" type="tel"
-                                                autocomplete="tel"
-                                                [(ngModel)]="mobileNumber" name="mobileNumber" #mobileNumberInput="ngModel"
-                                                required pattern="^(\+27|0)[6-8][0-9]{8}$"
-                                                placeholder="Enter mobile number"
-                                                (ngModelChange)="clearLookupError()"
-                                                (keydown.enter)="onMobileEnter(mobileNumberInput)">
-                                        </div>
-                                        <!-- Fix 1: sibling of .input-group, not flex child inside it -->
-                                        <div *ngIf="mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched)"
-                                            class="text-danger mt-1">
-                                            <div *ngIf="mobileNumberInput.errors.required">Mobile number is required.</div>
-                                            <div *ngIf="mobileNumberInput.errors.pattern">Invalid mobile number format.</div>
-                                        </div>
-                                    </div>
-                                    <button class="btn btn-lg btn-block btn-primary bg-dark"
-                                        [disabled]="mobileNumberInput.invalid"
-                                        (click)="lookupMessengerByMobile()">Look Up</button>
-                                    <div *ngIf="lookupError" class="text-danger mt-2">{{lookupError}}</div>
-                                </div>
-                            </div>
-
-                            <!-- Show tip form if messanger is found -->
-                            <div *ngIf="messanger" class="order-md-2 mb-4">
+                        <!-- Ask for mobile number if messanger is missing -->
+                        <div *ngIf="!messanger" class="order-md-2 mb-0">
+                            <div class="mb-0">
                                 <div class="mb-3">
-                                    <div class="my-0 mb-2">Name</div>
-                                    <div class="text-capitalize form-control">{{messanger.name}}</div>
-                                </div>
-                                <div class="mb-3">
-                                    <div class="my-0 mb-2">Occupation</div>
-                                    <div class="text-capitalize form-control">{{messanger.description}}</div>
-                                </div>
-                                <div class="mb-3">
-                                    <!-- Fix 7: <label for> with matching id on amount input -->
-                                    <label for="tip-amount-input" class="my-0 mb-2 d-block">Enter Tip Amount</label>
+                                    <label for="mobile-number-input" class="my-0 mb-2 d-block">Enter mobile number to tip:</label>
                                     <div class="input-group">
-                                        <div class="input-group-prepend">
-                                            <span class="input-group-text" id="basic-addon1">ZAR</span>
-                                        </div>
-                                        <!-- Fix 3: Enter → Continue (same guard as button) -->
-                                        <!-- Fix 7: id + inputmode="decimal" -->
-                                        <input class="form-control" id="tip-amount-input" aria-describedby="basic-addon1" type="number"
-                                            inputmode="decimal"
-                                            [(ngModel)]="tipAmount" name="tipAmount" #tipAmountInput="ngModel"
-                                            required min="10" max="3000"
-                                            (keydown.enter)="startYocoPayment()">
+                                        <input class="form-control" id="mobile-number-input"
+                                            aria-describedby="basic-addon1" type="tel"
+                                            autocomplete="tel"
+                                            [(ngModel)]="mobileNumber" name="mobileNumber" #mobileNumberInput="ngModel"
+                                            required pattern="^(\+27|0)[6-8][0-9]{8}$"
+                                            placeholder="Enter mobile number"
+                                            (ngModelChange)="clearLookupError()"
+                                            (keydown.enter)="onMobileEnter(mobileNumberInput)">
                                     </div>
-                                    <div *ngIf="tipAmountInput.invalid && (tipAmountInput.dirty || tipAmountInput.touched)"
+                                    <div *ngIf="mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched)"
                                         class="text-danger mt-1">
-                                        <div *ngIf="tipAmountInput.errors.required">Tip amount is required.</div>
-                                        <div *ngIf="tipAmountInput.errors.min || tipAmountInput.errors.max">Tip amount should be between R10 and R3000.</div>
+                                        <div *ngIf="mobileNumberInput.errors.required">Mobile number is required.</div>
+                                        <div *ngIf="mobileNumberInput.errors.pattern">Invalid mobile number format.</div>
                                     </div>
                                 </div>
-                                <div class="mb-3">
-                                    <div class="my-0 mb-2">Processing Fee</div>
-                                    <div class="form-control">R{{tipAmount * 0.065 | number : '1.2-2'}}</div>
+                                <button class="btn btn-lg btn-block btn-primary bg-dark"
+                                    [disabled]="mobileNumberInput.invalid"
+                                    (click)="lookupMessengerByMobile()">Look Up</button>
+                                <div *ngIf="lookupError" class="text-danger mt-2">{{lookupError}}</div>
+                            </div>
+                        </div>
+
+                        <!-- ── Tip form (messenger resolved) ──────────────────────────── -->
+                        <div *ngIf="messanger" class="order-md-2 mb-2">
+
+                            <!-- Processing overlay — covers the whole card body -->
+                            <div *ngIf="isProcessing"
+                                 class="tip-processing-overlay"
+                                 role="status"
+                                 aria-live="polite"
+                                 aria-label="Processing payment">
+                                <div class="tip-spinner" aria-hidden="true"></div>
+                                <span>Processing payment…</span>
+                            </div>
+
+                            <!-- Amount readout pill ─────────────────────────── -->
+                            <div class="tip-amount-readout-wrap">
+                                <div class="tip-amount-readout"
+                                     [class.tip-amount-readout--invalid]="customAmountTouched && isCustomAmountInvalid"
+                                     role="status"
+                                     aria-live="polite"
+                                     aria-label="Tip amount">
+                                    <span class="tip-amount-currency">R</span>
+                                    <span class="tip-amount-value">{{displayAmount}}</span>
                                 </div>
-                                <div class="mb-3">
-                                    <div class="my-0 mb-2">Total</div>
-                                    <div class="form-control">R{{tipAmount * 1.065 | number : '1.2-2'}}</div>
+                                <div class="tip-amount-subtext" *ngIf="!isAboveSliderMax">slide or tap a quick amount below</div>
+                                <div class="tip-amount-subtext" *ngIf="isAboveSliderMax">custom amount entered above</div>
+                            </div>
+
+                            <!-- Preset chips ────────────────────────────────── -->
+                            <div class="tip-section-label">Quick amounts</div>
+                            <div class="tip-presets" role="group" aria-label="Quick tip amounts">
+                                <button *ngFor="let p of PRESETS"
+                                        class="tip-preset-btn"
+                                        [class.tip-preset-btn--active]="isPresetActive(p)"
+                                        [attr.aria-pressed]="isPresetActive(p) ? 'true' : 'false'"
+                                        [disabled]="isProcessing"
+                                        (click)="onPresetSelect(p)">R{{p}}</button>
+                            </div>
+
+                            <!-- Slider ──────────────────────────────────────── -->
+                            <div class="tip-section-label">Or drag to choose</div>
+                            <div class="tip-slider-wrapper">
+                                <!-- Native range: handles keyboard navigation (pointer-events:none) -->
+                                <input type="range" class="tip-slider-native"
+                                    [min]="SLIDER_MIN" [max]="SLIDER_MAX" [step]="SLIDER_STEP"
+                                    [(ngModel)]="sliderValue" name="tipSlider"
+                                    aria-label="Tip amount slider"
+                                    [attr.aria-valuemin]="SLIDER_MIN"
+                                    [attr.aria-valuemax]="SLIDER_MAX"
+                                    [attr.aria-valuenow]="sliderValue"
+                                    [attr.aria-valuetext]="'R' + sliderValue"
+                                    [disabled]="isProcessing"
+                                    (input)="onSliderInput()">
+                                <!-- Custom visual track (mouse/touch interaction) -->
+                                <div class="tip-slider-visual" aria-hidden="true">
+                                    <div class="tip-slider-track"
+                                         #sliderTrack
+                                         (mousedown)="onTrackMouseDown($event)"
+                                         (touchstart)="onTrackTouchStart($event)">
+                                        <div class="tip-slider-fill"
+                                             [style.width]="thumbPositionPercent + '%'"></div>
+                                        <div class="tip-slider-thumb"
+                                             [style.left]="'calc(' + thumbPositionPercent + '% - 14px)'">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tip-slider-labels">
+                                    <span>R{{SLIDER_MIN}}</span>
+                                    <span>R{{SLIDER_MAX}}</span>
                                 </div>
                             </div>
 
-                            <!-- Continue button, styled the same, only shows if messanger is found -->
-                            <div *ngIf="messanger">
-                                <button id="pay-button" (click)="startYocoPayment()"
-                                    class="btn btn-lg btn-block btn-primary bg-dark">
-                                    Continue<span *ngIf="isValidAmount"> (R{{tipAmount * 1.065 | number : '1.2-2'}})</span>
-                                </button>
+                            <!-- Custom amount ───────────────────────────────── -->
+                            <div class="tip-section-label mt-2">Custom amount (R{{AMOUNT_MIN}} – R{{AMOUNT_MAX}})</div>
+                            <div class="mb-3">
+                                <div class="tip-custom-row">
+                                    <div class="tip-custom-input-wrap">
+                                        <span class="tip-custom-currency" aria-hidden="true">R</span>
+                                        <input class="form-control tip-custom-input"
+                                               id="tip-amount-input"
+                                               type="text"
+                                               inputmode="decimal"
+                                               maxlength="7"
+                                               name="tipAmount"
+                                               [(ngModel)]="customAmount"
+                                               #tipAmountInput="ngModel"
+                                               placeholder="Enter amount"
+                                               aria-label="Custom tip amount in Rand"
+                                               [class.tip-input-error]="customAmountTouched && isCustomAmountInvalid"
+                                               [disabled]="isProcessing"
+                                               (ngModelChange)="onCustomAmountChange()"
+                                               (blur)="customAmountTouched = true; onCustomAmountChange()"
+                                               (keydown.enter)="startYocoPayment()">
+                                    </div>
+                                </div>
+                                <div class="tip-input-hint" *ngIf="!(customAmountTouched && isCustomAmountInvalid)">
+                                    Type any amount between R{{AMOUNT_MIN}} and R{{AMOUNT_MAX}}
+                                </div>
+                                <div class="text-danger mt-1"
+                                     *ngIf="customAmountTouched && isCustomAmountInvalid"
+                                     role="alert">
+                                    Amount must be between R10 and R3000
+                                </div>
                             </div>
-                    </div>
-                </div>
+
+                            <!-- Fee summary ─────────────────────────────────── -->
+                            <div class="tip-fee-row">
+                                <span class="tip-fee-label-group">
+                                    <span>Processing fee</span>
+                                    <button #feeExplainerBtn
+                                            class="tip-fee-info-btn"
+                                            aria-label="Why am I paying this fee?"
+                                            type="button"
+                                            (click)="openFeeExplainer()">
+                                        <span class="tip-fee-info-glyph" aria-hidden="true">?</span>
+                                    </button>
+                                </span>
+                                <span>{{processingFeeText}}</span>
+                            </div>
+                            <div class="tip-total-row">
+                                <span>Total charged to card</span>
+                                <strong>{{totalAmountText}}</strong>
+                            </div>
+
+                        </div><!-- /tip form -->
+
+                        <!-- Pay button -->
+                        <div *ngIf="messanger">
+                            <button id="pay-button"
+                                    class="btn btn-lg btn-block btn-primary bg-dark tip-pay-btn"
+                                    [disabled]="isPayDisabled"
+                                    [attr.aria-label]="payButtonLabel"
+                                    (click)="startYocoPayment()">
+                                {{payButtonLabel}}
+                            </button>
+                            <div class="tip-secure-line">
+                                <span aria-hidden="true">🔒</span>
+                                <span>Secured by Yoco</span>
+                            </div>
+                        </div>
+
+                    </div><!-- /card-body -->
+                </div><!-- /card -->
             </div>
-
         </div>
 
+    </div>
+</div>
+
+<!-- Fee explanation bottom sheet (outside card, inside page) -->
+<div *ngIf="showFeeExplainer"
+     class="tip-fee-scrim"
+     role="presentation"
+     (click)="onScrimClick($event)">
+    <div class="tip-fee-sheet"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="tip-fee-sheet-title">
+        <div class="tip-fee-sheet-drag" aria-hidden="true"></div>
+        <div class="tip-fee-sheet-header">
+            <p class="tip-fee-sheet-title" id="tip-fee-sheet-title">Why am I paying this fee?</p>
+            <button #feeSheetClose
+                    class="tip-fee-sheet-close"
+                    aria-label="Close"
+                    type="button"
+                    (click)="closeFeeExplainer()">&#x2715;</button>
+        </div>
+        <p class="tip-fee-sheet-body">{{feeExplainerBody}}</p>
     </div>
 </div>

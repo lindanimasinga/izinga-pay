@@ -1,4 +1,6 @@
-h2 , h3 {
+/* ── Existing rules (unchanged) ──────────────────────────────────────────── */
+
+h2, h3 {
     color: var(--text-color);
 }
 
@@ -30,21 +32,12 @@ h2 , h3 {
 }
 
 /* ── Intro block (B9) ──────────────────────────────────────────────────── */
-/* Constrain the hero image + paragraph block to ~560px centred from 576px */
-/* up. Mobile (< 576px) is narrower than 560px so the block fills the      */
-/* available width exactly as before. At ≥576px the block centres and the  */
-/* text no longer stretches to the full container width.                   */
-/* mr-sm-3 on the image div increases the gap from 8px to 16px at ≥576px. */
 .tip-intro-block {
     max-width: 560px;
     width: 100%;
 }
 
 /* CTA link for unlinked QR card — block-centred, outlined, ≥44 px tap target */
-/* Text contrast (--text-color on card background):                            */
-/*   light: #515151 on #ffffff  = 8.06:1 ✓                                    */
-/*   dark:  #eeeeee on #2D2D2D = 11.86:1 ✓                                    */
-/* Hover: only border shifts to gold (--btn-bg-color); text stays --text-color */
 .card-link-cta {
     display: flex;
     align-items: center;
@@ -74,4 +67,481 @@ h2 , h3 {
 .card-link-cta:focus-visible {
     outline: 2px solid var(--btn-bg-color);
     outline-offset: 2px;
+}
+
+/* ── Tip card body — position:relative for processing overlay ───────────── */
+.tip-card-body {
+    position: relative;
+    overflow: hidden;
+}
+
+/* ── Processing overlay ─────────────────────────────────────────────────── */
+/* Semi-transparent spinner covering the card while payment is in flight.    */
+.tip-processing-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.8);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-color);
+    border-radius: inherit;
+}
+body.dark-theme .tip-processing-overlay {
+    background: rgba(45, 45, 45, 0.85);
+}
+
+.tip-spinner {
+    width: 36px;
+    height: 36px;
+    border: 4px solid rgba(161, 113, 49, 0.25);
+    border-top-color: var(--btn-bg-color);
+    border-radius: 50%;
+    animation: tip-spin 0.75s linear infinite;
+}
+@keyframes tip-spin {
+    to { transform: rotate(360deg); }
+}
+/* No animation under reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+    .tip-spinner { animation: none; }
+}
+
+/* ── Amount readout pill ─────────────────────────────────────────────────── */
+/* Large gold pill showing the current tip amount in real time.               */
+/* White text on #a17131 = 3.86:1 ≥ 3:1 for large text (44 px). ✓           */
+.tip-amount-readout-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.tip-amount-readout {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    background: var(--btn-bg-color);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 10px 24px;
+    min-width: 140px;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(161, 113, 49, 0.35);
+}
+.tip-amount-currency {
+    font-size: 20px;
+    font-weight: 600;
+}
+.tip-amount-value {
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+.tip-amount-subtext {
+    font-size: 12px;
+    color: var(--text-color);
+    margin-top: 6px;
+    text-align: center;
+    opacity: 0.75;
+}
+/* Invalid-amount readout: muted background signals the amount won't be charged */
+.tip-amount-readout--invalid {
+    background: #666;
+    box-shadow: none;
+}
+body.dark-theme .tip-amount-readout--invalid {
+    background: #444;
+}
+
+/* ── Section labels ─────────────────────────────────────────────────────── */
+.tip-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-color);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    opacity: 0.75;
+}
+
+/* ── Preset chips ─────────────────────────────────────────────────────────── */
+/* min-height 44pt for touch target. Gold fill when active. ≥ 3:1 boundary. */
+.tip-presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: nowrap;
+    margin-bottom: 20px;
+}
+.tip-preset-btn {
+    flex: 1;
+    min-height: 44px;
+    border: 1.5px solid var(--text-color);
+    background: transparent;
+    color: var(--text-color);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.tip-preset-btn:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 3px;
+}
+.tip-preset-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.tip-preset-btn--active {
+    background: var(--btn-bg-color);
+    border-color: var(--btn-bg-color);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(161, 113, 49, 0.4);
+}
+
+/* ── Slider ──────────────────────────────────────────────────────────────── */
+.tip-slider-wrapper {
+    position: relative;
+    margin-bottom: 8px;
+}
+
+/*
+ * Native range input — keyboard navigation only.
+ * opacity:0 makes it invisible; pointer-events:none ensures mouse/touch
+ * go to the custom visual track instead.
+ * Positioned to cover the visual track for keyboard pick-up.
+ */
+.tip-slider-native {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 44px;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    margin: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+
+/* Show focus ring on the visual thumb when native input is keyboard-focused */
+.tip-slider-native:focus-visible ~ .tip-slider-visual .tip-slider-thumb {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 3px;
+}
+/* Fallback for browsers without :focus-visible support */
+.tip-slider-native:focus ~ .tip-slider-visual .tip-slider-thumb {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 3px;
+}
+
+/* Visual layer: pointer-events:none so it doesn't intercept mouse/touch */
+.tip-slider-visual {
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    height: 44px; /* effective touch target height */
+}
+
+.tip-slider-track {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    background: rgba(161, 113, 49, 0.2);
+    border-radius: 3px;
+    cursor: pointer;
+    pointer-events: auto; /* re-enable for mouse/touch on the track */
+    touch-action: none;   /* prevent scroll when dragging the slider */
+}
+body.dark-theme .tip-slider-track {
+    background: rgba(161, 113, 49, 0.3);
+}
+
+.tip-slider-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: var(--btn-bg-color);
+    border-radius: 3px;
+    pointer-events: none;
+}
+
+/*
+ * Thumb: 28×28 visual, touch-action:none on the visual layer.
+ * The effective touch target is 44pt via the native input overlay.
+ * Position uses left: calc(pct% - 14px) to centre the thumb on the fill.
+ */
+.tip-slider-thumb {
+    position: absolute;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    background: var(--btn-bg-color);
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    pointer-events: none; /* touch-action not needed here — pointer-events:none means touch events never reach the thumb */
+    z-index: 1;
+}
+body.dark-theme .tip-slider-thumb {
+    border-color: var(--bkg-card-color);
+}
+
+.tip-slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-color);
+    opacity: 0.75;
+    margin-top: 4px;
+}
+
+/* ── Custom amount input ─────────────────────────────────────────────────── */
+.tip-custom-row {
+    display: flex;
+    align-items: center;
+}
+.tip-custom-input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.tip-custom-currency {
+    position: absolute;
+    left: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-color);
+    pointer-events: none;
+    z-index: 1;
+}
+.tip-custom-input {
+    padding-left: 28px !important;
+    min-height: 44px;
+    font-size: 17px;
+    font-weight: 600;
+    -moz-appearance: textfield;
+}
+.tip-custom-input::-webkit-outer-spin-button,
+.tip-custom-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+}
+.tip-custom-input:focus {
+    border-color: var(--btn-bg-color);
+    box-shadow: 0 0 0 3px rgba(161, 113, 49, 0.2);
+}
+/* Error border — overrides Bootstrap .form-control focus */
+.tip-input-error {
+    border-color: #cc2222 !important;
+}
+body.dark-theme .tip-input-error {
+    border-color: #FF6B6B !important;
+}
+.tip-input-hint {
+    font-size: 11px;
+    color: var(--text-color);
+    opacity: 0.7;
+    margin-top: 4px;
+}
+
+/* ── Fee summary rows ─────────────────────────────────────────────────────── */
+.tip-fee-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 13px;
+    color: var(--text-color);
+    border-top: 1px solid rgba(161, 113, 49, 0.15);
+}
+.tip-fee-label-group {
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+.tip-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0 2px;
+    font-size: 15px;
+    color: var(--text-color);
+    font-weight: 700;
+    border-top: 1px solid rgba(161, 113, 49, 0.15);
+}
+
+/* ── "?" fee info button ─────────────────────────────────────────────────── */
+/* 44×44 effective tap target via padding. Circular border glyph inside.    */
+.tip-fee-info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* 44px effective target: 18px glyph + 13px padding each side */
+    width: 44px;
+    height: 44px;
+    margin: -13px -13px -13px 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-color);
+    font-family: inherit;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+.tip-fee-info-btn:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 1px;
+    border-radius: 50%;
+}
+.tip-fee-info-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+/* ── Pay button ──────────────────────────────────────────────────────────── */
+/* min-height 54pt; label updates live with every amount change.             */
+/* White text on #a17131 = 3.86:1 ≥ 3:1 for large text ✓                   */
+.tip-pay-btn {
+    min-height: 54px !important;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border-radius: 10px;
+}
+.tip-pay-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--bkg-card-color), 0 0 0 6px var(--btn-bg-color) !important;
+}
+
+/* ── Yoco secure line ────────────────────────────────────────────────────── */
+.tip-secure-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-color);
+    opacity: 0.7;
+    margin-top: 10px;
+    margin-bottom: 4px;
+}
+
+/* ── Fee explanation bottom sheet ──────────────────────────────────────── */
+/* Scrim: fixed full-screen, dimmed background, flex bottom-align.          */
+.tip-fee-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+/* Sheet panel: rounded top corners, slides up. */
+.tip-fee-sheet {
+    background: var(--bkg-card-color);
+    border-radius: 18px 18px 0 0;
+    padding: 24px 20px 32px;
+    width: 100%;
+    max-width: 540px;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.18);
+    animation: tip-slide-up 0.22s ease;
+}
+@keyframes tip-slide-up {
+    from { transform: translateY(60px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tip-fee-sheet {
+        animation: none;
+    }
+}
+
+/* Drag handle decoration */
+.tip-fee-sheet-drag {
+    width: 36px;
+    height: 4px;
+    background: rgba(161, 113, 49, 0.3);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+}
+
+.tip-fee-sheet-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.tip-fee-sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-color);
+    line-height: 1.3;
+    margin: 0;
+}
+/* × close button: 44×44 effective tap target */
+.tip-fee-sheet-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -10px -10px 0 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-color);
+    font-size: 20px;
+    font-family: inherit;
+    line-height: 1;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+.tip-fee-sheet-close:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+.tip-fee-sheet-body {
+    font-size: 14px;
+    /* #515151 on #ffffff = 7.47:1 (light); #eeeeee on #2D2D2D = 11.86:1 (dark) ✓ */
+    color: var(--text-color);
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* ── Responsive: card max-width at ≥576 px ──────────────────────────────── */
+@media (min-width: 576px) {
+    .tip-fee-sheet {
+        max-width: 480px;
+    }
 }
