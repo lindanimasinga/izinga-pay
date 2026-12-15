@@ -376,9 +376,11 @@ export class TipComponent implements OnInit {
     setTimeout(() => this.feeExplainerBtnRef?.nativeElement?.focus(), 50);
   }
 
-  /** Closes the bottom sheet when the user taps on the scrim (outside the panel). */
+  /** Closes the bottom sheet when the user taps on the scrim (outside the panel).
+   *  Checks target === currentTarget so a click on the sheet body itself is ignored.
+   */
   onScrimClick(event: MouseEvent): void {
-    if ((event.target as HTMLElement).classList.contains('tip-fee-scrim')) {
+    if (event.target === event.currentTarget) {
       this.closeFeeExplainer();
     }
   }

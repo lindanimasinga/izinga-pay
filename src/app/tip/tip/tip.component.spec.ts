@@ -1609,6 +1609,7 @@ describe('TipComponent — custom amount and fee calculations', () => {
 
 describe('TipComponent — fee explainer bottom sheet', () => {
   let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
@@ -1634,7 +1635,7 @@ describe('TipComponent — fee explainer bottom sheet', () => {
         { provide: Router, useValue: { navigate: jasmine.createSpy() } }
       ]
     }).compileComponents();
-    const fixture = TestBed.createComponent(TipComponent);
+    fixture = TestBed.createComponent(TipComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
@@ -1654,22 +1655,38 @@ describe('TipComponent — fee explainer bottom sheet', () => {
     expect(component.showFeeExplainer).toBeFalse();
   });
 
-  it('onScrimClick closes sheet when target has tip-fee-scrim class', () => {
-    component.showFeeExplainer = true;
-    const scrimEl = document.createElement('div');
-    scrimEl.classList.add('tip-fee-scrim');
-    const event = { target: scrimEl } as unknown as MouseEvent;
-    component.onScrimClick(event);
-    expect(component.showFeeExplainer).toBeFalse();
-  });
+  it('tapping the real .iz-sheet-scrim element closes the sheet (PAY-RESKIN-01: target===currentTarget)', fakeAsync(() => {
+    // Open the sheet so the scrim is rendered
+    component.openFeeExplainer();
+    fixture.detectChanges();
+    tick(50);
 
-  it('onScrimClick does NOT close sheet when target is a child of the scrim', () => {
-    component.showFeeExplainer = true;
-    const childEl = document.createElement('div');   // child, no tip-fee-scrim class
-    const event = { target: childEl } as unknown as MouseEvent;
-    component.onScrimClick(event);
-    expect(component.showFeeExplainer).toBeTrue();
-  });
+    const scrimDe = fixture.debugElement.query(By.css('.iz-sheet-scrim'));
+    expect(scrimDe).not.toBeNull();  // scrim must be in DOM when sheet is open
+
+    // Click the scrim element itself (target === currentTarget)
+    scrimDe.nativeElement.click();
+    fixture.detectChanges();
+    tick(50);
+
+    expect(component.showFeeExplainer).toBeFalse();  // sheet must close when scrim is clicked
+  }));
+
+  it('tapping inside the .iz-sheet body does NOT close the sheet', fakeAsync(() => {
+    component.openFeeExplainer();
+    fixture.detectChanges();
+    tick(50);
+
+    // Click the inner sheet panel (bubbles up to scrim, but target !== currentTarget)
+    const sheetDe = fixture.debugElement.query(By.css('.iz-sheet'));
+    expect(sheetDe).not.toBeNull();  // sheet panel must be in DOM
+
+    sheetDe.nativeElement.click();
+    fixture.detectChanges();
+    tick(50);
+
+    expect(component.showFeeExplainer).toBeTrue();  // sheet must stay open when inner body is clicked
+  }));
 
   it('onDocumentEscape closes sheet when showFeeExplainer is true', () => {
     component.showFeeExplainer = true;
