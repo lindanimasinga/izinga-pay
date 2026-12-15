@@ -41,7 +41,7 @@
         <div class="container-fluid">
             <div class="row">
                 <div *ngIf="order != null" class="col-md-6 mx-auto">
-                    <div class="page-header h5 mb-2">Ref: <small>{{order.id}}</small></div>
+                    <p class="iz-label mb-2">Ref: <span>{{order.id}}</span></p>
                     <ul class="list-group mb-1">
                         <li *ngFor="let orderItem of order.basket.items"
                             class="list-group-item d-flex justify-content-between lh-condensed">
@@ -69,7 +69,7 @@
             </div>
             <div *ngIf="redirectRef" class="row mt-2 mb-2">
                 <div class="col-md-6 mx-auto text-center">
-                    <button class="btn button-dark w-100" (click)="continue()">Continue</button>
+                    <button class="iz-btn-primary" (click)="continue()">Continue</button>
                 </div>
             </div>
         </div>
@@ -95,7 +95,7 @@
 
         <small *ngIf="order" class="text-muted text-center mb-3 d-block">Ref: {{order.id}}</small>
 
-        <button class="btn btn-outline-secondary state-action-btn" (click)="closeWindow()">
+        <button class="iz-btn-secondary state-action-btn" (click)="closeWindow()">
             Close this window
         </button>
     </div>
@@ -119,9 +119,9 @@
 
         <small *ngIf="order" class="text-muted text-center mb-3 d-block">Ref: {{order.id}}</small>
 
-        <button class="btn btn-danger state-action-btn mb-2" (click)="tryAgain()">Try again</button>
+        <button class="iz-btn-primary iz-btn-primary--danger state-action-btn mb-2" (click)="tryAgain()">Try again</button>
 
         <a href="mailto:hello@curiousoft.dev"
-           class="btn btn-outline-secondary state-action-btn">Get help</a>
+           class="iz-btn-secondary state-action-btn">Get help</a>
     </div>
 </div>
