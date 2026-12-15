@@ -3,7 +3,41 @@
 All notable changes to izinga-pay are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
+## [1.1.0] — 2026-12-15
+
+**Release type:** Minor Feature Release. TIP-SLIDER-01 (tip amount slider) and PAY-RESKIN-01 (app-wide restyle).
+
+**Release gates:**
+- **Code Review PASS:**
+  - TIP-SLIDER-01: 23ae7c2, after FIX-01 (type=text comma input);
+  - PAY-RESKIN-01: cde8116, after FIX-01/02 (scrim close).
+- **QA PASS, hands-on at 375 px in light and dark, against the local UAT API (ijudi-api 1.25.0)**, with real Yoco test-mode checkouts:
+
+  | Order | Tip | Total | Notes |
+  |---|---|---|---|
+  | GZQY8 | R10.00 | R10.65 | |
+  | GRX1P | R52.50 | R55.91 | entered as "52,5" |
+  | E50VO | R10.00 | R10.65 | on the restyled screens |
+
+  The Yoco amount matched the on-screen total each time.
+- **Unit tests and builds:** full suite 249/249; dev and prod builds clean.
+- **Lindani's decisions on 2026-12-15:**
+  - processing fee shown in rand only (no %);
+  - explainer copy "This covers payment processing so that {name} gets the full tip." (no withdrawal mention);
+  - gold CTA; dark header kept;
+  - the same button styles and font across the app.
+- **Release approved** by Lindani Masinga on 2026-12-15 ("when all test are done. release").
+
+**Deployment:** Firebase Hosting, target prod, via the GitHub Actions deploy on push to master. CI reruns the test suite before deploying. Frontend only; no backend change.
+
+**Rollback:** `firebase hosting:rollback` to 1.0.1, or revert the master merge commit. No data or contract changes, so rollback is safe at any time.
+
+**Known follow-ups (not gating):**
+- The slider's visual track is 6px; the 44px wrapper handles touch, but the hit area could be enlarged.
+- White on gold `#a17131` measures 4.27:1 (pre-existing).
+- `.tip-intro-block` overflows at 200% zoom (pre-existing).
+- The promo-code input still uses Bootstrap `form-control`.
+- The DELAYED state was verified from the template only.
 
 ### Added — TIP-SLIDER-01
 
