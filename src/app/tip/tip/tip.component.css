@@ -313,6 +313,13 @@ body.dark-theme .tip-slider-thumb {
 }
 
 /* ── Custom amount input ─────────────────────────────────────────────────── */
+/*
+ * Base input styles (height, font, border, focus ring) are now provided
+ * by the global .iz-input class in styles.css (PAY-RESKIN-01).
+ * .tip-custom-input only adds the padding-left for the R currency glyph.
+ * .tip-input-hint  → replaced by .iz-helper (global styles.css).
+ * .tip-input-error → replaced by .iz-input--error (global styles.css).
+ */
 .tip-custom-row {
     display: flex;
     align-items: center;
@@ -332,33 +339,14 @@ body.dark-theme .tip-slider-thumb {
     pointer-events: none;
     z-index: 1;
 }
+/* Only the padding-left remains here — base styles handled by global .iz-input */
 .tip-custom-input {
     padding-left: 28px !important;
-    min-height: 44px;
-    font-size: 17px;
-    font-weight: 600;
     -moz-appearance: textfield;
 }
 .tip-custom-input::-webkit-outer-spin-button,
 .tip-custom-input::-webkit-inner-spin-button {
     -webkit-appearance: none;
-}
-.tip-custom-input:focus {
-    border-color: var(--btn-bg-color);
-    box-shadow: 0 0 0 3px rgba(161, 113, 49, 0.2);
-}
-/* Error border — overrides Bootstrap .form-control focus */
-.tip-input-error {
-    border-color: #cc2222 !important;
-}
-body.dark-theme .tip-input-error {
-    border-color: #FF6B6B !important;
-}
-.tip-input-hint {
-    font-size: 11px;
-    color: var(--text-color);
-    opacity: 0.7;
-    margin-top: 4px;
 }
 
 /* ── Fee summary rows ─────────────────────────────────────────────────────── */

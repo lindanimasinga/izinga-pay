@@ -282,7 +282,7 @@ describe('TipComponent — template: Fix 1 (validation outside input-group)', ()
     fixture.detectChanges();
   });
 
-  it('phone validation message is a sibling of .input-group, not inside it', fakeAsync(() => {
+  it('phone validation message is a sibling of the input, not inside it (PAY-RESKIN-01: .input-group removed)', fakeAsync(() => {
     const inputEl = fixture.debugElement.query(By.css('[name="mobileNumber"]'));
     // Trigger an invalid value and touch state so the *ngIf validation block renders
     inputEl.nativeElement.value = '123';
@@ -292,16 +292,16 @@ describe('TipComponent — template: Fix 1 (validation outside input-group)', ()
     tick();
     fixture.detectChanges();
 
+    // .input-group wrapper was removed in PAY-RESKIN-01; input now uses .iz-input directly
     const inputGroup = fixture.debugElement.query(By.css('.input-group'));
-    expect(inputGroup).not.toBeNull('input-group must exist');
+    expect(inputGroup).toBeNull();  // .input-group must NOT exist — removed in PAY-RESKIN-01
 
-    // Validation must NOT appear inside the flex container
-    const errorInGroup = inputGroup.nativeElement.querySelector('.text-danger');
-    expect(errorInGroup).toBeNull('validation must NOT be inside .input-group');
+    // The input must carry the error class
+    expect(inputEl.nativeElement.classList.contains('iz-input--error')).toBeTrue();
 
-    // Validation must follow immediately after the input-group as a sibling
-    const siblingError = inputGroup.nativeElement.nextElementSibling as HTMLElement;
-    expect(siblingError).not.toBeNull('a sibling element must follow .input-group');
+    // Validation must follow as a sibling of the input (not inside it)
+    const siblingError = inputEl.nativeElement.nextElementSibling as HTMLElement;
+    expect(siblingError).not.toBeNull();
     expect(siblingError.classList.contains('text-danger')).toBeTrue();
   }));
 });

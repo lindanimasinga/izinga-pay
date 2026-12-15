@@ -31,8 +31,6 @@
                 <div class="card shadow-sm">
                     <div class="card-body tip-card-body">
 
-                        <p *ngIf="!messanger" class="iz-label">Search By Phone Number</p>
-
                         <!-- Fix A: unlinked / not-found card notice (inside card, card text colour) -->
                         <div *ngIf="cardUnlinked && !messanger" class="mb-3">
                             <p class="mb-1">This card isn't linked to anyone yet. Search by phone number instead.</p>
@@ -47,30 +45,32 @@
 
                         <!-- Ask for mobile number if messanger is missing -->
                         <div *ngIf="!messanger" class="order-md-2 mb-0">
-                            <div class="mb-0">
-                                <div class="mb-3">
-                                    <label for="mobile-number-input" class="iz-label my-0 mb-2">Enter mobile number</label>
-                                    <div class="input-group">
-                                        <input class="form-control" id="mobile-number-input"
-                                            aria-describedby="basic-addon1" type="tel"
-                                            autocomplete="tel"
-                                            [(ngModel)]="mobileNumber" name="mobileNumber" #mobileNumberInput="ngModel"
-                                            required pattern="^(\+27|0)[6-8][0-9]{8}$"
-                                            placeholder="Enter mobile number"
-                                            (ngModelChange)="clearLookupError()"
-                                            (keydown.enter)="onMobileEnter(mobileNumberInput)">
-                                    </div>
-                                    <div *ngIf="mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched)"
-                                        class="text-danger mt-1">
-                                        <div *ngIf="mobileNumberInput.errors.required">Mobile number is required.</div>
-                                        <div *ngIf="mobileNumberInput.errors.pattern">Invalid mobile number format.</div>
-                                    </div>
+                            <div class="mb-3">
+                                <label for="mobile-number-input" class="iz-label mb-2">Mobile number</label>
+                                <input class="iz-input"
+                                       id="mobile-number-input"
+                                       type="tel"
+                                       autocomplete="tel"
+                                       [(ngModel)]="mobileNumber" name="mobileNumber" #mobileNumberInput="ngModel"
+                                       required pattern="^(\+27|0)[6-8][0-9]{8}$"
+                                       placeholder="0812345678"
+                                       [class.iz-input--error]="mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched)"
+                                       (ngModelChange)="clearLookupError()"
+                                       (keydown.enter)="onMobileEnter(mobileNumberInput)">
+                                <div class="iz-helper"
+                                     *ngIf="!(mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched))">
+                                    SA mobile number starting with 0 or +27
                                 </div>
-                                <button class="iz-btn-primary"
+                                <div *ngIf="mobileNumberInput.invalid && (mobileNumberInput.dirty || mobileNumberInput.touched)"
+                                     class="text-danger mt-1" role="alert">
+                                    <div *ngIf="mobileNumberInput.errors?.required">Mobile number is required.</div>
+                                    <div *ngIf="mobileNumberInput.errors?.pattern">Invalid mobile number format.</div>
+                                </div>
+                            </div>
+                            <button class="iz-btn-primary"
                                     [disabled]="mobileNumberInput.invalid"
                                     (click)="lookupMessengerByMobile()">Look Up</button>
-                                <div *ngIf="lookupError" class="text-danger mt-2">{{lookupError}}</div>
-                            </div>
+                            <div *ngIf="lookupError" class="text-danger mt-2">{{lookupError}}</div>
                         </div>
 
                         <!-- ── Tip form (messenger resolved) ──────────────────────────── -->
@@ -150,7 +150,7 @@
                                 <div class="tip-custom-row">
                                     <div class="tip-custom-input-wrap">
                                         <span class="tip-custom-currency" aria-hidden="true">R</span>
-                                        <input class="form-control tip-custom-input"
+                                        <input class="iz-input tip-custom-input"
                                                id="tip-amount-input"
                                                type="text"
                                                inputmode="decimal"
@@ -160,14 +160,14 @@
                                                #tipAmountInput="ngModel"
                                                placeholder="Enter amount"
                                                aria-label="Custom tip amount in Rand"
-                                               [class.tip-input-error]="customAmountTouched && isCustomAmountInvalid"
+                                               [class.iz-input--error]="customAmountTouched && isCustomAmountInvalid"
                                                [disabled]="isProcessing"
                                                (ngModelChange)="onCustomAmountChange()"
                                                (blur)="customAmountTouched = true; onCustomAmountChange()"
                                                (keydown.enter)="startYocoPayment()">
                                     </div>
                                 </div>
-                                <div class="tip-input-hint" *ngIf="!(customAmountTouched && isCustomAmountInvalid)">
+                                <div class="iz-helper" *ngIf="!(customAmountTouched && isCustomAmountInvalid)">
                                     Type any amount between R{{AMOUNT_MIN}} and R{{AMOUNT_MAX}}
                                 </div>
                                 <div class="text-danger mt-1"
