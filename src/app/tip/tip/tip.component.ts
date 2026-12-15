@@ -149,29 +149,45 @@ export class TipComponent implements OnInit {
   }
 
   /**
-   * True when the custom input contains text that is out of the allowed range.
+   * Accepted custom-amount format: one or more digits, optionally followed by a
+   * single decimal separator ("." or ",") and further digits.
+   * This rejects exponential notation ("1e3"), signs ("+5", "-10"), multiple
+   * separators ("10,,5") and any letters — all of which type=text would otherwise
+   * allow to reach parseFloat.
+   */
+  private readonly AMOUNT_FORMAT_RE = /^\d+([.,]\d*)?$/;
+
+  /**
+   * True when the custom input contains text that is out of the allowed range
+   * or in an unrecognised format.
    * Empty/blank → not invalid (slider drives instead).
    * Comma is accepted as a decimal separator ("52,5" == 52.5).
    */
   get isCustomAmountInvalid(): boolean {
-    // Coerce to string: Angular's NumberValueAccessor assigns a number for input[type="number"]
-    const str = String(this.customAmount ?? '').trim().replace(',', '.');
+    const str = String(this.customAmount ?? '').trim();
     if (!str) return false;
-    const v = parseFloat(str);
+    // Reject non-numeric formats before parseFloat: letters, 'e', signs, double separators
+    if (!this.AMOUNT_FORMAT_RE.test(str)) return true;
+    const v = parseFloat(str.replace(',', '.'));
     return isNaN(v) || v < this.AMOUNT_MIN || v > this.AMOUNT_MAX;
   }
 
   /**
    * Value shown in the amount readout pill.
-   * When the custom field has content, shows the typed value (even when invalid)
-   * so the user can see what they typed while the error message explains the issue.
+   * When the custom field has content and matches the accepted format, shows the
+   * typed value (even when out of range) so the user can see what they typed while
+   * the error message explains the issue.
+   * When the format is invalid (letters, 'e', etc.) the pill shows '—'.
    * When the field is empty, shows tipAmount. Falls back to '0'.
    */
   get displayAmount(): string {
-    const str = String(this.customAmount ?? '').trim().replace(',', '.');
+    const str = String(this.customAmount ?? '').trim();
     if (str !== '') {
-      const v = parseFloat(str);
-      if (!isNaN(v)) return parseFloat(v.toFixed(2)).toString();
+      if (this.AMOUNT_FORMAT_RE.test(str)) {
+        const v = parseFloat(str.replace(',', '.'));
+        if (!isNaN(v)) return parseFloat(v.toFixed(2)).toString();
+      }
+      return '—'; // malformed input (letters, 'e', etc.)
     }
     if (this.tipAmount == null) return '0';
     return parseFloat(this.tipAmount.toFixed(2)).toString();
@@ -309,10 +325,10 @@ export class TipComponent implements OnInit {
    * Clears tipAmount (→ null) on invalid values so fee/total show '—' instead of
    * stale numbers from the previous valid selection.
    * Accepts comma as a decimal separator ("52,5" → 52.5).
+   * Rejects non-numeric formats ("abc", "1e3", "10,,5") that type=text allows in.
    */
   onCustomAmountChange(): void {
-    // Coerce to string: Angular's NumberValueAccessor assigns a number for input[type="number"]
-    const str = String(this.customAmount ?? '').trim().replace(',', '.');
+    const str = String(this.customAmount ?? '').trim();
     if (!str) {
       // Field cleared: revert tip amount to current slider value
       this.tipAmount = this.sliderValue;
@@ -321,9 +337,14 @@ export class TipComponent implements OnInit {
       return;
     }
     this.customAmountTouched = true;
-    const v = parseFloat(str);
+    // Format guard: reject letters, exponential notation, signs, double separators
+    if (!this.AMOUNT_FORMAT_RE.test(str)) {
+      this.tipAmount = null;
+      return;
+    }
+    const v = parseFloat(str.replace(',', '.'));
     if (isNaN(v) || v < this.AMOUNT_MIN || v > this.AMOUNT_MAX) {
-      // Invalid or out of range: null-out tipAmount so processingFeeText/totalAmountText
+      // Out of range: null-out tipAmount so processingFeeText/totalAmountText
       // show '—' and the pay button stays disabled — no stale values remain.
       this.tipAmount = null;
       return;
