@@ -1081,3 +1081,594 @@ describe('TipComponent — HTTP integration (real service)', () => {
     expect(storageStub.errorMessage).toBe('An unexpected error occurred. Please try again.');
   });
 });
+
+// ── TIP-SLIDER-01: new logic tests ───────────────────────────────────────────
+
+describe('TipComponent — snapToRound()', () => {
+  let component: TipComponent;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('snaps 23 to 20 (within ±7 of 20)', () => {
+    expect(component.snapToRound(23)).toBe(20);
+  });
+
+  it('snaps 48 to 50 (within ±7 of 50)', () => {
+    expect(component.snapToRound(48)).toBe(50);
+  });
+
+  it('snaps 57 to 50 (within ±7 of 50)', () => {
+    expect(component.snapToRound(57)).toBe(50);
+  });
+
+  it('snaps 97 to 100 (within ±7 of 100)', () => {
+    expect(component.snapToRound(97)).toBe(100);
+  });
+
+  it('snaps 503 to 500 (within ±7 of 500)', () => {
+    expect(component.snapToRound(503)).toBe(500);
+  });
+
+  it('leaves 65 unchanged (not within ±7 of any snap value)', () => {
+    expect(component.snapToRound(65)).toBe(65);
+  });
+
+  it('leaves 125 unchanged (not within ±7 of any snap value)', () => {
+    expect(component.snapToRound(125)).toBe(125);
+  });
+
+  it('snaps exact snap value 200 to 200', () => {
+    expect(component.snapToRound(200)).toBe(200);
+  });
+});
+
+describe('TipComponent — getMessengerFirstName()', () => {
+  let component: TipComponent;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('returns "they" when messenger is null', () => {
+    component.messanger = null;
+    expect(component.getMessengerFirstName()).toBe('they');
+  });
+
+  it('returns "they" when messenger name is empty string', () => {
+    component.messanger = { id: 'u1', name: '' } as any;
+    expect(component.getMessengerFirstName()).toBe('they');
+  });
+
+  it('returns "they" when messenger name is whitespace only', () => {
+    component.messanger = { id: 'u1', name: '   ' } as any;
+    expect(component.getMessengerFirstName()).toBe('they');
+  });
+
+  it('extracts and title-cases the first word of a full name', () => {
+    component.messanger = { id: 'u1', name: 'kagiso dlamini' } as any;
+    expect(component.getMessengerFirstName()).toBe('Kagiso');
+  });
+
+  it('title-cases a single-word name', () => {
+    component.messanger = { id: 'u1', name: 'thabo' } as any;
+    expect(component.getMessengerFirstName()).toBe('Thabo');
+  });
+
+  it('title-cases an all-uppercase name', () => {
+    component.messanger = { id: 'u1', name: 'NOMSA DUBE' } as any;
+    expect(component.getMessengerFirstName()).toBe('Nomsa');
+  });
+});
+
+describe('TipComponent — feeExplainerBody', () => {
+  let component: TipComponent;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('uses first name when messenger is set', () => {
+    component.messanger = { id: 'u1', name: 'Kagiso Dlamini' } as any;
+    expect(component.feeExplainerBody).toBe(
+      'This covers payment processing so that Kagiso gets the full tip.'
+    );
+  });
+
+  it('uses "they" fallback when messenger is null', () => {
+    component.messanger = null;
+    expect(component.feeExplainerBody).toBe(
+      'This covers payment processing so that they get the full tip.'
+    );
+  });
+
+  it('never contains the word "withdrawal"', () => {
+    component.messanger = { id: 'u1', name: 'Thabo' } as any;
+    expect(component.feeExplainerBody.toLowerCase()).not.toContain('withdrawal');
+  });
+
+  it('"withdrawal" is absent in the explainer body template itself', () => {
+    expect(component.FEE_EXPLAINER_BODY_TEMPLATE.toLowerCase()).not.toContain('withdrawal');
+  });
+});
+
+describe('TipComponent — preset chips and slider defaults', () => {
+  let component: TipComponent;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('tipAmount starts as null at component init (backward compat)', () => {
+    expect(component.tipAmount).toBeNull();
+  });
+
+  it('sliderValue starts at 50 at component init', () => {
+    expect(component.sliderValue).toBe(50);
+  });
+
+  it('PRESETS contains [20, 50, 100, 200]', () => {
+    expect(component.PRESETS).toEqual([20, 50, 100, 200]);
+  });
+
+  it('isPresetActive returns true when tipAmount matches preset', () => {
+    component.tipAmount = 100;
+    expect(component.isPresetActive(100)).toBeTrue();
+  });
+
+  it('isPresetActive returns false when tipAmount differs from preset', () => {
+    component.tipAmount = 50;
+    expect(component.isPresetActive(100)).toBeFalse();
+  });
+
+  it('onPresetSelect sets tipAmount to the preset', () => {
+    component.onPresetSelect(100);
+    expect(component.tipAmount).toBe(100);
+  });
+
+  it('onPresetSelect sets sliderValue to the preset', () => {
+    component.onPresetSelect(200);
+    expect(component.sliderValue).toBe(200);
+  });
+
+  it('onPresetSelect clears customAmount', () => {
+    component.customAmount = '750';
+    component.onPresetSelect(50);
+    expect(component.customAmount).toBe('');
+  });
+
+  it('onPresetSelect clears isAboveSliderMax', () => {
+    component.isAboveSliderMax = true;
+    component.onPresetSelect(50);
+    expect(component.isAboveSliderMax).toBeFalse();
+  });
+
+  it('getCustomer success sets tipAmount to 50', () => {
+    const spy = TestBed.inject(IzingaOrderManagementService) as jasmine.SpyObj<IzingaOrderManagementService>;
+    spy.getCustomerById.and.returnValue(of({ id: 'u1', name: 'Jane' } as any));
+    component.tipAmount = null;
+    component.getCustomer('u1');
+    expect(component.tipAmount).toBe(50);
+  });
+
+  it('getCustomer success sets sliderValue to 50', () => {
+    const spy = TestBed.inject(IzingaOrderManagementService) as jasmine.SpyObj<IzingaOrderManagementService>;
+    spy.getCustomerById.and.returnValue(of({ id: 'u1', name: 'Jane' } as any));
+    component.sliderValue = 10;
+    component.getCustomer('u1');
+    expect(component.sliderValue).toBe(50);
+  });
+});
+
+describe('TipComponent — custom amount and fee calculations', () => {
+  let component: TipComponent;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('processingFee is 0 when tipAmount is null', () => {
+    component.tipAmount = null;
+    expect(component.processingFee).toBe(0);
+  });
+
+  it('processingFee is 6.5% of tipAmount (R50 → R3.25)', () => {
+    component.tipAmount = 50;
+    expect(component.processingFee).toBeCloseTo(3.25, 2);
+  });
+
+  it('totalAmount is tipAmount × 1.065 (R100 → R106.50)', () => {
+    component.tipAmount = 100;
+    expect(component.totalAmount).toBeCloseTo(106.5, 2);
+  });
+
+  it('isCustomAmountInvalid is false when customAmount is empty', () => {
+    component.customAmount = '';
+    expect(component.isCustomAmountInvalid).toBeFalse();
+  });
+
+  it('isCustomAmountInvalid is true when customAmount is below R10', () => {
+    component.customAmount = '5';
+    expect(component.isCustomAmountInvalid).toBeTrue();
+  });
+
+  it('isCustomAmountInvalid is true when customAmount is above R3000', () => {
+    component.customAmount = '3001';
+    expect(component.isCustomAmountInvalid).toBeTrue();
+  });
+
+  it('isCustomAmountInvalid is false for a valid in-range amount', () => {
+    component.customAmount = '750';
+    expect(component.isCustomAmountInvalid).toBeFalse();
+  });
+
+  it('onCustomAmountChange with valid amount updates tipAmount', () => {
+    component.customAmount = '200';
+    component.onCustomAmountChange();
+    expect(component.tipAmount).toBe(200);
+  });
+
+  it('onCustomAmountChange with amount > SLIDER_MAX sets isAboveSliderMax', () => {
+    component.customAmount = '750';
+    component.onCustomAmountChange();
+    expect(component.isAboveSliderMax).toBeTrue();
+  });
+
+  it('onCustomAmountChange with amount ≤ SLIDER_MAX clears isAboveSliderMax', () => {
+    component.isAboveSliderMax = true;
+    component.customAmount = '100';
+    component.onCustomAmountChange();
+    expect(component.isAboveSliderMax).toBeFalse();
+  });
+
+  it('onCustomAmountChange with cleared field reverts tipAmount to sliderValue', () => {
+    component.sliderValue = 150;
+    component.tipAmount = 750;
+    component.customAmount = '';
+    component.onCustomAmountChange();
+    expect(component.tipAmount).toBe(150);
+  });
+
+  it('payButtonLabel is "Pay via Yoco" when tipAmount is null', () => {
+    component.tipAmount = null;
+    expect(component.payButtonLabel).toBe('Pay via Yoco');
+  });
+
+  it('payButtonLabel includes total amount in rand when valid', () => {
+    component.tipAmount = 50;
+    // R50 × 1.065 = R53.25
+    expect(component.payButtonLabel).toBe('Pay R53.25 via Yoco');
+  });
+
+  it('payButtonLabel does not contain "%"', () => {
+    component.tipAmount = 100;
+    expect(component.payButtonLabel).not.toContain('%');
+  });
+
+  it('isPayDisabled is true when tipAmount is null', () => {
+    component.tipAmount = null;
+    expect(component.isPayDisabled).toBeTrue();
+  });
+
+  it('isPayDisabled is false when tipAmount is valid and customAmount is empty', () => {
+    component.tipAmount = 50;
+    component.customAmount = '';
+    expect(component.isPayDisabled).toBeFalse();
+  });
+
+  it('isPayDisabled is true when isProcessing is true', () => {
+    component.tipAmount = 50;
+    component.isProcessing = true;
+    expect(component.isPayDisabled).toBeTrue();
+  });
+
+  it('isPayDisabled is true when customAmount is invalid', () => {
+    component.tipAmount = 50;
+    component.customAmount = '5';
+    expect(component.isPayDisabled).toBeTrue();
+  });
+});
+
+describe('TipComponent — fee explainer bottom sheet', () => {
+  let component: TipComponent;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('showFeeExplainer starts false', () => {
+    expect(component.showFeeExplainer).toBeFalse();
+  });
+
+  it('openFeeExplainer sets showFeeExplainer to true', () => {
+    component.openFeeExplainer();
+    expect(component.showFeeExplainer).toBeTrue();
+  });
+
+  it('closeFeeExplainer sets showFeeExplainer to false', () => {
+    component.showFeeExplainer = true;
+    component.closeFeeExplainer();
+    expect(component.showFeeExplainer).toBeFalse();
+  });
+
+  it('onScrimClick closes sheet when target has tip-fee-scrim class', () => {
+    component.showFeeExplainer = true;
+    const scrimEl = document.createElement('div');
+    scrimEl.classList.add('tip-fee-scrim');
+    const event = { target: scrimEl } as unknown as MouseEvent;
+    component.onScrimClick(event);
+    expect(component.showFeeExplainer).toBeFalse();
+  });
+
+  it('onScrimClick does NOT close sheet when target is a child of the scrim', () => {
+    component.showFeeExplainer = true;
+    const childEl = document.createElement('div');   // child, no tip-fee-scrim class
+    const event = { target: childEl } as unknown as MouseEvent;
+    component.onScrimClick(event);
+    expect(component.showFeeExplainer).toBeTrue();
+  });
+
+  it('onDocumentEscape closes sheet when showFeeExplainer is true', () => {
+    component.showFeeExplainer = true;
+    component.onDocumentEscape();
+    expect(component.showFeeExplainer).toBeFalse();
+  });
+
+  it('onDocumentEscape does nothing when showFeeExplainer is already false', () => {
+    component.showFeeExplainer = false;
+    expect(() => component.onDocumentEscape()).not.toThrow();
+    expect(component.showFeeExplainer).toBeFalse();
+  });
+});
+
+describe('TipComponent — isProcessing guard', () => {
+  let component: TipComponent;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+    spy.startOrder.and.returnValue(of({ id: 'order-1' } as any));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('startYocoPayment() does not call startOrder when isProcessing is true', () => {
+    const spy = TestBed.inject(IzingaOrderManagementService) as jasmine.SpyObj<IzingaOrderManagementService>;
+    component.isProcessing = true;
+    component.tipAmount = 50;
+    component.tippingStore = {
+      id: 'store-1', name: 'Store', stockList: [{ name: 'Tip', images: ['img.jpg'] }]
+    } as any;
+    component.messanger = { id: 'mess-1', name: 'Jane' } as any;
+
+    component.startYocoPayment();
+
+    expect(spy.startOrder).not.toHaveBeenCalled();
+  });
+});
+
+// ── OWQ-01: no "withdrawal" anywhere in the template ─────────────────────────
+
+describe('TipComponent — OWQ-01: no "withdrawal" in template text', () => {
+  let component: TipComponent;
+  let fixture: ComponentFixture<TipComponent>;
+
+  beforeEach(async () => {
+    const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
+      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getLinkedUserToCard', 'startOrder'
+    ]);
+    spy.getStoreById.and.returnValue(of(null));
+    spy.getCustomerById.and.returnValue(of(null));
+    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getLinkedUserToCard.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      declarations: [TipComponent],
+      imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: IzingaOrderManagementService, useValue: spy },
+        { provide: StorageService, useValue: { errorMessage: null } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } }
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(TipComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('the word "withdrawal" does not appear in the rendered page (no messenger)', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent.toLowerCase()).not.toContain('withdrawal');
+  }));
+
+  it('the word "withdrawal" does not appear when messenger is loaded and fee sheet is open', fakeAsync(() => {
+    component.messanger = { id: 'u1', name: 'Thabo' } as any;
+    component.tipAmount = 50;
+    component.showFeeExplainer = true;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent.toLowerCase()).not.toContain('withdrawal');
+  }));
+});
