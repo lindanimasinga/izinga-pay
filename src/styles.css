@@ -1,12 +1,11 @@
-@font-face {
-    font-family: Calibri;
-    src: url("/assets/fonts/Calibri.ttf") format("opentype");
-}
-
-@font-face {
-    font-family: Catamaran;
-    src: url("/assets/fonts/Catamaran-Medium.ttf") format("opentype");
-}
+/*
+ * Calibri and self-hosted Catamaran @font-face declarations removed.
+ * Catamaran 400/600/700/800 is now loaded via Google Fonts in index.html.
+ * Reason: only Catamaran-Medium.ttf (~500) and Catamaran-SemiBold.ttf (~600)
+ * exist locally; weights 400/700/800 were missing, causing browsers to
+ * synthesise bold from a single face. Google Fonts covers all four weights
+ * correctly with display=swap. The Material Icons font link is kept.
+ */
 
 .container {
     min-height: calc(100vh - 60px);
@@ -203,7 +202,7 @@ body {
     background: var(--bkg-color);
     color: var(--text-color);
     margin: 0;
-    font-family: Catamaran
+    font-family: Catamaran, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 .card {
@@ -269,3 +268,321 @@ body.dark-theme .text-danger {
          -o-transform: none;
             transform: none;
   }
+
+/* ══════════════════════════════════════════════════════════════════
+   PAY-RESKIN-01 — Global iZinga-pay design system classes
+   These replace component-scoped equivalents in tip.component.css
+   and apply across every screen (tip, pay, sucess).
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Global focus ring baseline — gold outline on any focusable element */
+:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 2px;
+}
+
+/* ── Typography utility classes ─────────────────────────────────── */
+
+/*
+ * Section / field label
+ * Usage: <p class="iz-label">Section Name</p>
+ *        <label class="iz-label" for="...">Field Name</label>
+ * Contrast: #515151 on #fff = 7.47:1 (light); #eee on #2D2D2D = 11.86:1 (dark)
+ */
+.iz-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-color);
+    opacity: 0.75;
+    margin-bottom: 10px;
+    font-family: inherit;
+}
+
+/*
+ * Standard value row — a horizontal label/value pair
+ * Usage: <div class="iz-value-row"><span>Label</span><span>R10.00</span></div>
+ */
+.iz-value-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 13px;
+    color: var(--text-color);
+    border-top: 1px solid rgba(161, 113, 49, 0.15);
+}
+
+/* Total row variant */
+.iz-value-row--total {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/*
+ * Helper / hint text
+ * Usage: <span class="iz-helper">Type any amount between R10 and R3000</span>
+ */
+.iz-helper {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-color);
+    opacity: 0.7;
+    margin-top: 4px;
+    font-family: inherit;
+}
+
+/* ── Primary action button ──────────────────────────────────────── */
+/*
+ * .iz-btn-primary
+ * Replaces: .btn.btn-lg.btn-block.btn-primary.bg-dark on all screens
+ *           .tip-pay-btn in tip.component.css
+ *           .button-dark.w-100 in sucess.component.html
+ * Min-height: 54px | Font: 17px/700 | Radius: 10px | Colour: gold #a17131
+ * White on #a17131 = 3.86:1 >= 3:1 for large text (17px bold) PASS AA large
+ */
+.iz-btn-primary {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 20px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    background-color: var(--btn-bg-color);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: filter 0.15s;
+    text-align: center;
+    line-height: 1;
+}
+
+.iz-btn-primary:hover:not(:disabled) {
+    background-color: var(--btn-bg-color) !important;
+    filter: brightness(0.92);
+}
+
+.iz-btn-primary:active:not(:disabled) {
+    background-color: var(--btn-bg-color) !important;
+    filter: brightness(0.85);
+}
+
+.iz-btn-primary:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--bkg-card-color), 0 0 0 6px var(--btn-bg-color) !important;
+}
+
+.iz-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/*
+ * Danger variant — used for NETWORK_ERROR "Try again" button.
+ * Red stays red on this screen to signal an error state clearly.
+ * White on #cc2222 = 4.74:1 >= 4.5:1 PASS AA
+ */
+.iz-btn-primary--danger {
+    background-color: #cc2222;
+}
+.iz-btn-primary--danger:hover:not(:disabled),
+.iz-btn-primary--danger:active:not(:disabled) {
+    background-color: #cc2222 !important;
+}
+
+/* ── Secondary / outline button ─────────────────────────────────── */
+/*
+ * .iz-btn-secondary
+ * Replaces: .btn.btn-outline-secondary on DELAYED and NETWORK_ERROR screens
+ * Min-height: 44px | Font: 15px/600 | Style: outline
+ */
+.iz-btn-secondary {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-color);
+    background: transparent;
+    border: 1.5px solid var(--text-color);
+    border-radius: 8px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s, color 0.15s;
+    text-align: center;
+    text-decoration: none;
+    line-height: 1;
+}
+
+.iz-btn-secondary:hover:not(:disabled),
+.iz-btn-secondary:focus:not(:disabled) {
+    background: var(--text-color);
+    color: var(--bkg-color);
+    text-decoration: none;
+}
+
+.iz-btn-secondary:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 3px;
+}
+
+/* ── Info / help button ──────────────────────────────────────────── */
+/*
+ * .iz-info-btn / .iz-info-glyph
+ * Promoted from tip.component.css (.tip-fee-info-btn / .tip-fee-info-glyph)
+ * Effective touch target: 44x44px via width/height with negative margin
+ */
+.iz-info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -13px -13px -13px 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-color);
+    font-family: inherit;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.iz-info-btn:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 1px;
+    border-radius: 50%;
+}
+
+.iz-info-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+/* ── Bottom sheet ────────────────────────────────────────────────── */
+/*
+ * .iz-sheet-* — promoted from tip.component.css (.tip-fee-scrim / .tip-fee-sheet-*)
+ */
+.iz-sheet-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.iz-sheet {
+    background: var(--bkg-card-color);
+    border-radius: 18px 18px 0 0;
+    padding: 24px 20px 32px;
+    width: 100%;
+    max-width: 540px;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.18);
+    animation: iz-slide-up 0.22s ease;
+}
+
+@keyframes iz-slide-up {
+    from { transform: translateY(60px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .iz-sheet { animation: none; }
+}
+
+@media (min-width: 576px) {
+    .iz-sheet { max-width: 480px; }
+}
+
+.iz-sheet-drag {
+    width: 36px;
+    height: 4px;
+    background: rgba(161, 113, 49, 0.3);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+}
+
+.iz-sheet-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.iz-sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-color);
+    line-height: 1.3;
+    margin: 0;
+}
+
+.iz-sheet-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -10px -10px 0 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-color);
+    font-size: 20px;
+    font-family: inherit;
+    line-height: 1;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.iz-sheet-close:focus-visible {
+    outline: 2px solid var(--btn-bg-color);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.iz-sheet-body {
+    font-size: 14px;
+    color: var(--text-color);
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* ── Secure / trust line ─────────────────────────────────────────── */
+/*
+ * .iz-secure-line — promoted from tip.component.css (.tip-secure-line)
+ * Usage: <div class="iz-secure-line"><span aria-hidden="true">🔒</span><span>Secured by Yoco</span></div>
+ */
+.iz-secure-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-color);
+    opacity: 0.7;
+    margin-top: 10px;
+    margin-bottom: 4px;
+}

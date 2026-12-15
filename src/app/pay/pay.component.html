@@ -17,7 +17,7 @@
             <div class="col-md-6 mb-4">
                 <div class="card shadow-sm">
                     <div class="card-body">
-                        <h4 class="card-title">Payment Details</h4>
+                        <p class="iz-label">Payment Details</p>
                         <app-yoco [order]="order" [callBackUrl]="callBackUrl"></app-yoco>
                     </div>
                 </div>
@@ -27,7 +27,7 @@
             <div class="col-md-4 mb-4">
                 <div class="card shadow-sm">
                     <div class="card-body">
-                        <h4 class="card-title">Order Summary</h4>
+                        <p class="iz-label">Order Summary</p>
                         <ul class="list-group list-group-flush">
                             <li *ngFor="let orderItem of order.basket.items"
                                 class="list-group-item d-flex justify-content-between px-0">
