@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { Auth, ConfirmationResult, RecaptchaVerifier, getAuth, signInWithPhoneNumber } from 'firebase/auth';
+import { Auth, ConfirmationResult, RecaptchaVerifier, User, getAuth, signInWithPhoneNumber } from 'firebase/auth';
 import { Observable, from, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
@@ -56,5 +56,10 @@ export class FirebaseService {
         return throwError(error);
       })
     );
+  }
+
+  /** The currently signed-in Firebase user, or null when not authenticated. */
+  get currentUser(): User | null {
+    return this.auth.currentUser;
   }
 }
