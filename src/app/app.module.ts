@@ -7,13 +7,14 @@ import { IzingaOrderManagementService } from './service/izinga-order-management.
 import { StorageService } from './service/storage-service.service';
 import { PaymentService } from './service/payment.service';
 import { FormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
+import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import {PayfastComponent} from './payfast/payfast.component'
 import {OzowPaymentComponent} from './ozow-payment/ozow-payment.component';
 import { PayComponent } from './pay/pay.component';
 import { YocoComponent } from './yoco/yoco.component';
 import { TipComponent } from './tip/tip/tip.component';
 import { SucessComponent } from './tip/sucess/sucess.component'
+import { FirebaseAuthInterceptor } from './interceptors/firebase-auth.interceptor';
 
 @NgModule({
   declarations: [
@@ -32,10 +33,15 @@ import { SucessComponent } from './tip/sucess/sucess.component'
     AppRoutingModule,
     HttpClientModule
   ],
-  providers: [    
+  providers: [
     IzingaOrderManagementService,
     StorageService,
-    PaymentService
+    PaymentService,
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: FirebaseAuthInterceptor,
+      multi: true
+    }
   ],
   bootstrap: [AppComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
