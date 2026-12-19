@@ -3,6 +3,44 @@
 All notable changes to izinga-pay are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.2.0] — 2026-12-19
+
+**Release type:** Security Patch Release — Pentest Remediation (SEC-PII-01, PAY-tip-public-recipient-lookup).
+
+**Release gates:**
+- Code Review PASS on all security branches before merge to develop.
+- Full unit suite green on develop (538574a).
+- QA full regression pass on release/1.2.0: PENDING (Gate 2 not yet complete).
+- Release approved by Lindani Masinga: PENDING.
+
+**Finish-blockers before release/*→main:**
+1. Manual mode required (auto-mode classifier blocks `git flow release finish`).
+2. ijudi-api 1.26.0 must be live before this frontend deploys (depends on `/public/tip-recipient`
+   and the authenticated `/user` gate).
+3. QA full regression PASS on this release branch.
+
+**Deployment sequence:** Deploy ijudi-api 1.26.0 first. This app depends on both the
+`/public/tip-recipient` endpoint (tip flow) and the authenticated `/user` gate (JWT interceptor).
+
+**Rollback:** `firebase hosting:rollback` to 1.1.0. This restores the unauthenticated tip flow
+and the unprotected user lookup — only safe if ijudi-api is simultaneously rolled back to 1.25.0.
+Never roll back this app without also rolling back the backend.
+
+### Changes
+
+**SEC-PII-01 — Firebase JWT interceptor**
+- [SECURITY] `FirebaseAuthInterceptor` added — attaches a Firebase Bearer JWT to every outbound
+  request to `environment.izingaUrl`. Callers receive HTTP 401 from the backend if the token is
+  absent or invalid.
+
+**PAY-tip-public-recipient-lookup — Wire tip flow to public endpoint**
+- [FIX] Anonymous tip flow (`pay.izinga.co.za/tip`) now calls
+  `GET /public/tip-recipient?mobileNumber={number}` instead of the now-authenticated
+  `GET /user/{mobileNumber}`. This restores the ability for unauthenticated payers to look up
+  a recipient by phone number on the tip screen.
+
+---
+
 ## [1.1.0] — 2026-12-15
 
 **Release type:** Minor Feature Release. TIP-SLIDER-01 (tip amount slider) and PAY-RESKIN-01 (app-wide restyle).
