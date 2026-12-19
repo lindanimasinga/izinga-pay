@@ -20,14 +20,12 @@ describe('TipComponent', () => {
   beforeEach(async () => {
     izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
       'getStoreById',
-      'getCustomerById',
-      'getCustomerByPhoneNumber',
+      'getTipRecipient',
       'getLinkedUserToCard',
       'startOrder'
     ]);
     izingaServiceSpy.getStoreById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getTipRecipient.and.returnValue(of(null));
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
 
     // Plain stub so component writes are reflected when the test reads them back
@@ -172,8 +170,8 @@ describe('TipComponent', () => {
   describe('lookupMessengerByMobile()', () => {
 
     it('should set messanger and clear lookupError on successful lookup', () => {
-      const mockUser = { id: 'user-1', name: 'Jane Doe' } as any;
-      izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(mockUser));
+      const mockUser = { id: 'user-1', name: 'Jane Doe', imageUrl: null } as any;
+      izingaServiceSpy.getTipRecipient.and.returnValue(of(mockUser));
       component.mobileNumber = '0821234567';
       component.lookupError = 'stale error';
 
@@ -184,21 +182,30 @@ describe('TipComponent', () => {
       expect(storageStub.errorMessage).toBeNull();
     });
 
+    it('should call getTipRecipient (not getCustomerByPhoneNumber) for phone lookups', () => {
+      izingaServiceSpy.getTipRecipient.and.returnValue(of({ id: 'u1', name: 'Jane', imageUrl: null }));
+      component.mobileNumber = '0821234567';
+
+      component.lookupMessengerByMobile();
+
+      expect(izingaServiceSpy.getTipRecipient).toHaveBeenCalledOnceWith('0821234567');
+    });
+
     it('should set inline lookupError (not global banner) on a 404 response', () => {
       const error404 = new HttpErrorResponse({ status: 404, error: { message: 'Not found' } });
-      izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(throwError(error404));
+      izingaServiceSpy.getTipRecipient.and.returnValue(throwError(error404));
       component.mobileNumber = '0821234567';
 
       expect(() => component.lookupMessengerByMobile()).not.toThrow();
 
       expect(component.lookupError).toBe('No user found with that mobile number. Please check and try again.');
-      expect(component.messanger).toBeUndefined();
+      expect(component.messanger).toBeNull();
       expect(storageStub.errorMessage).toBeNull();
     });
 
     it('should set global storage.errorMessage (not inline lookupError) on a 5xx error', () => {
       const error500 = new HttpErrorResponse({ status: 500, error: { message: 'Internal server error' } });
-      izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(throwError(error500));
+      izingaServiceSpy.getTipRecipient.and.returnValue(throwError(error500));
       component.mobileNumber = '0821234567';
 
       expect(() => component.lookupMessengerByMobile()).not.toThrow();
@@ -209,7 +216,7 @@ describe('TipComponent', () => {
 
     it('should not throw an unhandled exception on a network error (status 0)', () => {
       const networkError = new HttpErrorResponse({ status: 0, error: null });
-      izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(throwError(networkError));
+      izingaServiceSpy.getTipRecipient.and.returnValue(throwError(networkError));
       component.mobileNumber = '0821234567';
 
       expect(() => component.lookupMessengerByMobile()).not.toThrow();
@@ -220,14 +227,14 @@ describe('TipComponent', () => {
 
     it('should clear lookupError before each new lookup attempt', () => {
       const error404 = new HttpErrorResponse({ status: 404, error: { message: 'Not found' } });
-      izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(throwError(error404));
+      izingaServiceSpy.getTipRecipient.and.returnValue(throwError(error404));
       component.mobileNumber = '0821234567';
       component.lookupMessengerByMobile();
       expect(component.lookupError).toBeTruthy();
 
       // Second attempt — succeeds
-      const mockUser = { id: 'user-2', name: 'Valid User' } as any;
-      izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(mockUser));
+      const mockUser = { id: 'user-2', name: 'Valid User', imageUrl: null } as any;
+      izingaServiceSpy.getTipRecipient.and.returnValue(of(mockUser));
       component.lookupMessengerByMobile();
 
       expect(component.lookupError).toBeNull();
@@ -255,12 +262,11 @@ describe('TipComponent — template: Fix 1 (validation outside input-group)', ()
 
   beforeEach(async () => {
     izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     izingaServiceSpy.getStoreById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getTipRecipient.and.returnValue(of(null));
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -313,12 +319,11 @@ describe('TipComponent — template: Fix 3 (Enter key)', () => {
 
   beforeEach(async () => {
     izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     izingaServiceSpy.getStoreById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of({ id: 'u1', name: 'Jane' } as any));
+    izingaServiceSpy.getTipRecipient.and.returnValue(of({ id: 'u1', name: 'Jane', imageUrl: null }));
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -352,7 +357,7 @@ describe('TipComponent — template: Fix 3 (Enter key)', () => {
     fixture.detectChanges();
     tick();
 
-    expect(izingaServiceSpy.getCustomerByPhoneNumber).toHaveBeenCalled();
+    expect(izingaServiceSpy.getTipRecipient).toHaveBeenCalled();
   }));
 
   it('Enter on an invalid phone number does NOT trigger lookup', fakeAsync(() => {
@@ -366,7 +371,7 @@ describe('TipComponent — template: Fix 3 (Enter key)', () => {
     fixture.detectChanges();
     tick();
 
-    expect(izingaServiceSpy.getCustomerByPhoneNumber).not.toHaveBeenCalled();
+    expect(izingaServiceSpy.getTipRecipient).not.toHaveBeenCalled();
   }));
 
   it('Enter on the amount field with a valid amount calls startOrder (same guard as Continue button)', fakeAsync(() => {
@@ -413,12 +418,11 @@ describe('TipComponent — template: Fix 5 (messengerLookupError)', () => {
 
   beforeEach(async () => {
     izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     izingaServiceSpy.getStoreById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getTipRecipient.and.returnValue(of(null));
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -440,14 +444,22 @@ describe('TipComponent — template: Fix 5 (messengerLookupError)', () => {
     fixture.detectChanges();
   });
 
-  it('sets messengerLookupError when getCustomerById fails', () => {
-    izingaServiceSpy.getCustomerById.and.returnValue(
+  it('sets messengerLookupError when getTipRecipient fails', () => {
+    izingaServiceSpy.getTipRecipient.and.returnValue(
       throwError(new HttpErrorResponse({ status: 404 }))
     );
     component.getCustomer('unknown-id');
     expect(component.messengerLookupError).toBe(
       "We couldn't find that messenger. Search by phone number instead."
     );
+  });
+
+  it('getCustomer() calls getTipRecipient (not getCustomerById) with the given id', () => {
+    izingaServiceSpy.getTipRecipient.and.returnValue(
+      of({ id: 'u1', name: 'Jane', imageUrl: null })
+    );
+    component.getCustomer('u1');
+    expect(izingaServiceSpy.getTipRecipient).toHaveBeenCalledOnceWith('u1');
   });
 
   it('shows messengerLookupError inside the card body (Fix 1 — moved in-card)', fakeAsync(() => {
@@ -467,8 +479,8 @@ describe('TipComponent — template: Fix 5 (messengerLookupError)', () => {
     expect(cardBody.nativeElement.contains(errorEl)).toBeTrue();
   }));
 
-  it('does not throw when getCustomerById errors', () => {
-    izingaServiceSpy.getCustomerById.and.returnValue(
+  it('does not throw when getTipRecipient errors', () => {
+    izingaServiceSpy.getTipRecipient.and.returnValue(
       throwError(new HttpErrorResponse({ status: 500 }))
     );
     expect(() => component.getCustomer('any-id')).not.toThrow();
@@ -481,12 +493,11 @@ describe('TipComponent — template: Fix 6 (messenger image fallback)', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -582,12 +593,11 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
 
   beforeEach(() => {
     izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     izingaServiceSpy.getStoreById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getTipRecipient.and.returnValue(of(null));
   });
 
   afterEach(() => TestBed.resetTestingModule());
@@ -698,7 +708,7 @@ describe('TipComponent — template: Fix A (unlinked / not-found card)', () => {
 
   it('linked card response → cardUnlinked stays false and loads normally', fakeAsync(async () => {
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(of({ userId: 'user-1' } as any));
-    izingaServiceSpy.getCustomerById.and.returnValue(of({ id: 'user-1', name: 'Jane' } as any));
+    izingaServiceSpy.getTipRecipient.and.returnValue(of({ id: 'user-1', name: 'Jane', imageUrl: null }));
     await buildModule(null);
     fixture = TestBed.createComponent(TipComponent);
     component = fixture.componentInstance;
@@ -719,12 +729,11 @@ describe('TipComponent — Fix 2 (notices clear on messenger load)', () => {
 
   beforeEach(async () => {
     izingaServiceSpy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     izingaServiceSpy.getStoreById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerById.and.returnValue(of(null));
-    izingaServiceSpy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    izingaServiceSpy.getTipRecipient.and.returnValue(of(null));
     izingaServiceSpy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -747,8 +756,8 @@ describe('TipComponent — Fix 2 (notices clear on messenger load)', () => {
   });
 
   it('Fix 2 TS: getCustomer() success clears cardUnlinked and messengerLookupError', () => {
-    const mockUser = { id: 'u1', name: 'Jane' } as any;
-    izingaServiceSpy.getCustomerById.and.returnValue(of(mockUser));
+    const mockUser = { id: 'u1', name: 'Jane', imageUrl: null } as any;
+    izingaServiceSpy.getTipRecipient.and.returnValue(of(mockUser));
     // Pre-set both flags to truthy values
     component.cardUnlinked = true;
     component.messengerLookupError = 'some prior error';
@@ -812,12 +821,11 @@ describe('TipComponent — Fix 3 (text-capitalize name in intro)', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -864,12 +872,11 @@ describe('TipComponent — R6 (fallback guard)', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -910,12 +917,11 @@ describe('TipComponent — linkMyCardHref getter', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1017,8 +1023,8 @@ describe('TipComponent — HTTP integration (real service)', () => {
   let httpTesting: HttpTestingController;
   let storageStub: { errorMessage: string | null };
 
-  const STORE_URL = 'http://localhost/store/adace792-5b97-4708-b1d3-ff8448854b30';
-  const USER_URL  = 'http://localhost/user/0821234567';
+  const STORE_URL     = 'http://localhost/store/adace792-5b97-4708-b1d3-ff8448854b30';
+  const TIP_RECIP_URL = 'http://localhost/public/tip-recipient/0821234567';
 
   beforeEach(async () => {
     storageStub = { errorMessage: null };
@@ -1055,11 +1061,23 @@ describe('TipComponent — HTTP integration (real service)', () => {
     httpTesting.verify();
   });
 
+  it('should call GET /public/tip-recipient/{phone} (not /user/{phone}) for phone lookup', () => {
+    component.mobileNumber = '0821234567';
+    component.lookupMessengerByMobile();
+
+    // Must match the PUBLIC endpoint — not the token-gated /user/ path
+    const req = httpTesting.expectOne(TIP_RECIP_URL);
+    req.flush({ id: 'u1', name: 'Jane', imageUrl: null });
+
+    expect(component.messanger).toEqual({ id: 'u1', name: 'Jane', imageUrl: null } as any);
+    expect(component.lookupError).toBeNull();
+  });
+
   it('should set inline lookupError (not global banner) on a null-body 404', () => {
     component.mobileNumber = '0821234567';
     component.lookupMessengerByMobile();
 
-    const req = httpTesting.expectOne(USER_URL);
+    const req = httpTesting.expectOne(TIP_RECIP_URL);
     // Flush with a null body — this is the exact shape that caused the
     // TypeError inside catchError before the fix.
     req.flush(null, { status: 404, statusText: 'Not Found' });
@@ -1074,11 +1092,24 @@ describe('TipComponent — HTTP integration (real service)', () => {
     component.mobileNumber = '0821234567';
     component.lookupMessengerByMobile();
 
-    const req = httpTesting.expectOne(USER_URL);
+    const req = httpTesting.expectOne(TIP_RECIP_URL);
     req.flush(null, { status: 500, statusText: 'Internal Server Error' });
 
     expect(component.lookupError).toBeNull();
     expect(storageStub.errorMessage).toBe('An unexpected error occurred. Please try again.');
+  });
+
+  it('should call GET /public/tip-recipient/{id} (not /user/{id}) for id-based lookup', () => {
+    component.lookupMessengerByMobile();  // no-op (no mobileNumber)
+
+    // Simulate a messengerId-based lookup (as triggered by ngOnInit from queryParams)
+    const RECIP_ID_URL = 'http://localhost/public/tip-recipient/messenger-abc';
+    component['izingaService']['getTipRecipient']('messenger-abc').subscribe();
+
+    const req = httpTesting.expectOne(RECIP_ID_URL);
+    req.flush({ id: 'messenger-abc', name: 'Sipho', imageUrl: null });
+    // No error expected
+    expect(storageStub.errorMessage).toBeNull();
   });
 });
 
@@ -1089,12 +1120,11 @@ describe('TipComponent — snapToRound()', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1154,12 +1184,11 @@ describe('TipComponent — getMessengerFirstName()', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1217,12 +1246,11 @@ describe('TipComponent — feeExplainerBody', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1273,12 +1301,11 @@ describe('TipComponent — preset chips and slider defaults', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1346,7 +1373,7 @@ describe('TipComponent — preset chips and slider defaults', () => {
 
   it('getCustomer success sets tipAmount to 50', () => {
     const spy = TestBed.inject(IzingaOrderManagementService) as jasmine.SpyObj<IzingaOrderManagementService>;
-    spy.getCustomerById.and.returnValue(of({ id: 'u1', name: 'Jane' } as any));
+    spy.getTipRecipient.and.returnValue(of({ id: 'u1', name: 'Jane', imageUrl: null }));
     component.tipAmount = null;
     component.getCustomer('u1');
     expect(component.tipAmount).toBe(50);
@@ -1354,7 +1381,7 @@ describe('TipComponent — preset chips and slider defaults', () => {
 
   it('getCustomer success sets sliderValue to 50', () => {
     const spy = TestBed.inject(IzingaOrderManagementService) as jasmine.SpyObj<IzingaOrderManagementService>;
-    spy.getCustomerById.and.returnValue(of({ id: 'u1', name: 'Jane' } as any));
+    spy.getTipRecipient.and.returnValue(of({ id: 'u1', name: 'Jane', imageUrl: null }));
     component.sliderValue = 10;
     component.getCustomer('u1');
     expect(component.sliderValue).toBe(50);
@@ -1366,12 +1393,11 @@ describe('TipComponent — custom amount and fee calculations', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1613,12 +1639,11 @@ describe('TipComponent — fee explainer bottom sheet', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1706,12 +1731,11 @@ describe('TipComponent — isProcessing guard', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
     spy.startOrder.and.returnValue(of({ id: 'order-1' } as any));
 
@@ -1757,12 +1781,11 @@ describe('TipComponent — OWQ-01: no "withdrawal" in template text', () => {
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
@@ -1813,12 +1836,11 @@ describe('TipComponent — DOM-level custom amount (type=text, format guard)', (
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('IzingaOrderManagementService', [
-      'getStoreById', 'getCustomerById', 'getCustomerByPhoneNumber',
+      'getStoreById', 'getTipRecipient',
       'getLinkedUserToCard', 'startOrder'
     ]);
     spy.getStoreById.and.returnValue(of(null));
-    spy.getCustomerById.and.returnValue(of(null));
-    spy.getCustomerByPhoneNumber.and.returnValue(of(null));
+    spy.getTipRecipient.and.returnValue(of(null));
     spy.getLinkedUserToCard.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({

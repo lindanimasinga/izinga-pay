@@ -8,6 +8,16 @@ import { catchError } from 'rxjs/operators';
 import { YocoPaymentInitiate, YocoPaymentInitiateResponse } from '../model/yoco-payment-initiate';
 import { UserCardLink } from '../model/user-card-link';
 
+/**
+ * Minimal public shape returned by GET /public/tip-recipient/{idOrPhone}.
+ * Only id, name, and imageUrl are guaranteed; no auth is required to call that endpoint.
+ */
+export interface TipRecipient {
+  id: string;
+  name: string | null;
+  imageUrl: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -89,6 +99,18 @@ export class IzingaOrderManagementService {
     return this.http
         .get<UserProfile>(`${environment.izingaUrl}/user/${customerId}`, {headers: this.headers})
         .pipe(catchError(err => this.handleError(err)))
+  }
+
+  /**
+   * Looks up a tip recipient by user ID or SA mobile number.
+   * Uses the PUBLIC endpoint — no auth token is required.
+   * Returns only { id, name, imageUrl }; callers must not assume any other field.
+   * Returns a 404 error observable when the recipient is not found.
+   */
+  getTipRecipient(idOrPhone: string): Observable<TipRecipient> {
+    return this.http
+        .get<TipRecipient>(`${environment.izingaUrl}/public/tip-recipient/${idOrPhone}`, {headers: this.headers})
+        .pipe(catchError(err => this.handleError(err)));
   }
 
   initialiseYocoPayment(yocoData: YocoPaymentInitiate): Observable<YocoPaymentInitiateResponse> {

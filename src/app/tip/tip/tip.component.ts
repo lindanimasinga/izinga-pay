@@ -5,8 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Order } from 'src/app/model/order';
 import { ShippingData } from 'src/app/model/shippingData';
 import { StoreProfile } from 'src/app/model/storeProfile';
-import { UserProfile } from 'src/app/model/userProfile';
-import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
+import { IzingaOrderManagementService, TipRecipient } from 'src/app/service/izinga-order-management.service';
 import { StorageService } from 'src/app/service/storage-service.service';
 import { environment } from 'src/environments/environment';
 import { tipPayerId } from 'src/app/config/runtime-config';
@@ -19,7 +18,7 @@ import { tipPayerId } from 'src/app/config/runtime-config';
 export class TipComponent implements OnInit {
 
   // ── Existing properties (unchanged) ───────────────────────────────────────
-  messanger: UserProfile;
+  messanger: TipRecipient | null = null;
   messangerId: string;
   cardId: string;
   /** Set when a messengerId / linkCode lookup fails; shown above the search card. */
@@ -423,7 +422,7 @@ export class TipComponent implements OnInit {
       customerId: tipPayerId,
       shippingData: {
         fromAddress: this.tippingStore.name,
-        toAddress: this.messanger.name,
+        toAddress: this.messanger.name ?? '',
         buildingType: ShippingData.BuildingTypeEnum.HOUSE,
         messengerId: this.messanger.id,
         additionalInstructions: '',
@@ -455,7 +454,7 @@ export class TipComponent implements OnInit {
   }
 
   getCustomer(messangerId: string): void {
-    this.izingaService.getCustomerById(messangerId)
+    this.izingaService.getTipRecipient(messangerId)
       .subscribe({
         next: (mssg) => {
           this.messanger = mssg;
@@ -492,7 +491,7 @@ export class TipComponent implements OnInit {
       return;
     }
     this.lookupError = null;
-    this.izingaService.getCustomerByPhoneNumber(this.mobileNumber)
+    this.izingaService.getTipRecipient(this.mobileNumber)
       .subscribe({
         next: (mssg) => {
           if (mssg) {
