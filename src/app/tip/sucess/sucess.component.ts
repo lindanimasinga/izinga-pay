@@ -1,8 +1,7 @@
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Order } from 'src/app/model/order';
-import { UserProfile } from 'src/app/model/userProfile';
-import { IzingaOrderManagementService } from 'src/app/service/izinga-order-management.service';
+import { IzingaOrderManagementService, TipRecipient } from 'src/app/service/izinga-order-management.service';
 import { StorageService } from 'src/app/service/storage-service.service';
 
 export type PaymentState = 'CONFIRMING' | 'CONFIRMED' | 'DELAYED' | 'NETWORK_ERROR';
@@ -32,7 +31,7 @@ export class SucessComponent implements OnDestroy {
   paymentState: PaymentState = 'CONFIRMING';
 
   /** Messenger profile fetched after the initial order load. */
-  private _messengerProfile: UserProfile | null = null;
+  private _messengerProfile: TipRecipient | null = null;
   /**
    * Messenger name read from sessionStorage — written by TipComponent before
    * it redirects here.  Used as a fast fallback when the profile fetch has not
@@ -85,7 +84,7 @@ export class SucessComponent implements OnDestroy {
         // chain in messengerName handles all missing-name cases.
         const messengerId = order?.shippingData?.messengerId;
         if (messengerId) {
-          this.izingaService.getCustomerById(messengerId).subscribe({
+          this.izingaService.getTipRecipient(messengerId).subscribe({
             next: (profile) => { this._messengerProfile = profile; },
             error: (err: any) => {
               // R1: if the HTTP handler already wrote the error body to storage,

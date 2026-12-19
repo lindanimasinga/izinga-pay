@@ -883,9 +883,10 @@ describe('SucessComponent — messenger name interpolation', () => {
 
 // ── Group 12: Messenger name — profile fetch + fallback chain ─────────────────
 //
-// Tests for the getCustomerById profile fetch added to the initial order load.
-// These use a richer makeServiceWithProfile helper that exposes getCustomerById
+// Tests for the getTipRecipient profile fetch added to the initial order load.
+// These use a richer makeServiceWithProfile helper that exposes getTipRecipient
 // alongside getOrderById.
+// The public endpoint GET /public/tip-recipient/{id} is called — not /user/{id}.
 
 function makeServiceWithProfile(firstResponse: any, pollResponse: any, profileResponse: any) {
   let callCount = 0;
@@ -894,7 +895,7 @@ function makeServiceWithProfile(firstResponse: any, pollResponse: any, profileRe
       callCount++;
       return callCount === 1 ? of(firstResponse) : pollResponse;
     }),
-    getCustomerById: jasmine.createSpy('getCustomerById').and.returnValue(profileResponse)
+    getTipRecipient: jasmine.createSpy('getTipRecipient').and.returnValue(profileResponse)
   };
 }
 
@@ -953,7 +954,17 @@ describe('SucessComponent — messenger name profile fetch', () => {
     const svc = makeServiceWithProfile(BASE_ORDER, of(BASE_ORDER), of(null));
     configureModule('TEST01', null, svc);
     const { componentInstance: c } = createFixture();
-    expect(svc.getCustomerById).not.toHaveBeenCalled();
+    expect(svc.getTipRecipient).not.toHaveBeenCalled();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('calls getTipRecipient (not getCustomerById) with the messengerId from the order', fakeAsync(() => {
+    const profile: Partial<any> = { id: 'mess-001', name: 'sipho ndlovu', imageUrl: null };
+    const svc = makeServiceWithProfile(ORDER_WITH_MESSENGER_ID, of(ORDER_WITH_MESSENGER_ID), of(profile));
+    configureModule('TEST01', null, svc);
+    const { componentInstance: c } = createFixture();
+    expect(svc.getTipRecipient).toHaveBeenCalledOnceWith('mess-001');
     c.ngOnDestroy();
     discardPeriodicTasks();
   }));
@@ -1131,7 +1142,7 @@ describe('SucessComponent — Fix 5 (self-ref guard) + R4 (_navigate seam)', () 
 
 // ── Group 14: R1 (profile-fetch error clears storage banner) ─────────────────
 //
-// When getCustomerById fails and the HTTP handler has already written
+// When getTipRecipient fails and the HTTP handler has already written
 // err.error.message to storage.errorMessage, the component must clear it
 // (the profile-fetch error is a silent UX degradation, not a user banner).
 // Only the matching message is cleared; an unrelated banner is left alone.
